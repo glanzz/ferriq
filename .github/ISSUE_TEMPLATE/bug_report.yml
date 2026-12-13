@@ -1,0 +1,29 @@
+name: Bug report
+description: Something gives a wrong result, crashes, or is much slower than expected
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: The smallest circuit or code that shows the problem.
+      render: rust
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: SimQ version or commit
+      placeholder: e.g. main @ 650d1bd
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: OS, CPU, Rust version (rustc -V), Python version if using simq-py

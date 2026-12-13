@@ -1083,6 +1083,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "serialization")]
     fn test_from_bytes_unknown_gate_errors() {
         // Covers line 460: create_gate_op fails for an unrecognized gate name
         // inside from_bytes's deserialization loop.
@@ -1105,6 +1106,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "serialization")]
     fn test_from_json_unknown_gate_errors() {
         // Covers line 572: create_gate_op fails for an unrecognized gate name
         // inside from_json's deserialization loop.

@@ -15,7 +15,13 @@ Add the umbrella crate to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-simq = "0.1"
+simq = { git = "https://github.com/glanzz/simq" }
+```
+
+```{warning}
+The `simq` name on crates.io and PyPI belongs to unrelated projects, so
+`simq = "0.1"`, `cargo add simq` and `pip install simq` will not install this
+SDK. Depend on the Git repository until a registry release is published.
 ```
 
 The `simq` crate re-exports every subcrate (`simq-core`, `simq-gates`,
