@@ -67,7 +67,9 @@ pub fn apply_gate_scalar(
 /// Each Complex64 fits in one SSE register (2 f64 values).
 ///
 /// # Safety
-/// Requires SSE2 support (available on all x86_64 CPUs)
+/// Requires SSE2 support (available on all x86_64 CPUs). `state` must hold
+/// exactly `2^num_qubits` amplitudes and `qubit` must be below `num_qubits`;
+/// the kernel indexes `state` with raw pointers and does not check either.
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "sse2")]
 pub unsafe fn apply_gate_sse2(
@@ -177,7 +179,9 @@ pub unsafe fn apply_gate_sse2(
 /// - For large strides (qubit index high): Process in chunks to maximize SIMD utilization
 ///
 /// # Safety
-/// Requires AVX2 support
+/// Requires AVX2 support. `state` must hold
+/// exactly `2^num_qubits` amplitudes and `qubit` must be below `num_qubits`;
+/// the kernel indexes `state` with raw pointers and does not check either.
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx2")]
 pub unsafe fn apply_gate_avx2(
@@ -394,6 +398,8 @@ pub fn apply_gate_optimized(
     qubit: usize,
     num_qubits: usize,
 ) {
+    super::assert_state_shape(state.len(), &[qubit], num_qubits);
+
     // For large states, use parallel execution
     if num_qubits >= PARALLEL_THRESHOLD && rayon::current_num_threads() > 1 {
         apply_gate_parallel(state, matrix, qubit, num_qubits);

@@ -17,7 +17,7 @@ pub fn apply_controlled_gate(
     parallel_threshold: usize,
 ) -> Result<()> {
     let n = state.len();
-    let num_qubits = (n as f64).log2() as usize;
+    let num_qubits = super::state_num_qubits(n)?;
 
     if control >= num_qubits || target >= num_qubits {
         return Err(ExecutionError::QubitOutOfBounds {
@@ -121,7 +121,7 @@ pub fn apply_multi_controlled(
     parallel_threshold: usize,
 ) -> Result<()> {
     let n = state.len();
-    let num_qubits = (n as f64).log2() as usize;
+    let num_qubits = super::state_num_qubits(n)?;
 
     // Validate qubits
     for &control in controls {

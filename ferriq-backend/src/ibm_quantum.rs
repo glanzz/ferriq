@@ -33,7 +33,9 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 /// IBM Quantum configuration
-#[derive(Debug, Clone)]
+///
+/// `Debug` output hides the API token, so a config can be logged safely.
+#[derive(Clone)]
 pub struct IBMConfig {
     /// IBM Quantum API token
     pub api_token: String,
@@ -94,6 +96,56 @@ impl IBMConfig {
     }
 }
 
+impl std::fmt::Debug for IBMConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("IBMConfig")
+            .field("api_token", &"<redacted>")
+            .field("instance", &self.instance)
+            .field("api_url", &self.api_url)
+            .field("max_polling_attempts", &self.max_polling_attempts)
+            .field("polling_interval_seconds", &self.polling_interval_seconds)
+            .field("request_timeout_seconds", &self.request_timeout_seconds)
+            .finish()
+    }
+}
+
+/// Checks that the API URL uses HTTPS, so the token never travels in
+/// plain text. Plain HTTP is allowed only for a server on this machine.
+fn check_api_url(url: &str) -> Result<()> {
+    if url.starts_with("https://") {
+        return Ok(());
+    }
+    let local = ["http://localhost", "http://127.0.0.1", "http://[::1]"];
+    let is_local = local.iter().any(|prefix| {
+        url.strip_prefix(prefix)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with(':') || rest.starts_with('/'))
+    });
+    if is_local {
+        Ok(())
+    } else {
+        Err(BackendError::InvalidConfiguration(format!(
+            "API URL must start with https:// (got '{url}')"
+        )))
+    }
+}
+
+/// Checks a backend name or job id before it goes into a URL path, so it
+/// cannot point the request (and the token) at another endpoint.
+fn check_path_segment<'a>(value: &'a str, what: &str) -> Result<&'a str> {
+    let ok = !value.is_empty()
+        && value.len() <= 128
+        && value
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    if ok {
+        Ok(value)
+    } else {
+        Err(BackendError::InvalidConfiguration(format!(
+            "{what} may contain only letters, digits, '-' and '_'"
+        )))
+    }
+}
+
 /// IBM Quantum backend
 pub struct IBMQuantumBackend {
     /// Backend name (e.g., "ibm_brisbane", "ibm_kyoto")
@@ -133,6 +185,8 @@ impl IBMQuantumBackend {
     /// - Invalid credentials
     pub fn new(config: IBMConfig, backend_name: impl Into<String>) -> Result<Self> {
         let backend_name = backend_name.into();
+        check_api_url(&config.api_url)?;
+        check_path_segment(&backend_name, "backend name")?;
 
         let client = reqwest::blocking::Client::builder()
             .timeout(Duration::from_secs(config.request_timeout_seconds))
@@ -343,6 +397,7 @@ impl IBMQuantumBackend {
 
     /// Get job status from IBM Quantum
     fn get_job_status_impl(&self, job_id: &str) -> Result<JobStatus> {
+        let job_id = check_path_segment(job_id, "job id")?;
         let url = format!("{}/v1/jobs/{}", self.config.api_url, job_id);
 
         let response = self
@@ -375,6 +430,7 @@ impl IBMQuantumBackend {
 
     /// Get job results from IBM Quantum
     fn get_job_results_impl(&self, job_id: &str) -> Result<BackendResult> {
+        let job_id = check_path_segment(job_id, "job id")?;
         let url = format!("{}/v1/jobs/{}/results", self.config.api_url, job_id);
 
         let response = self
@@ -486,6 +542,7 @@ impl IBMQuantumBackend {
 
     /// Cancel a job
     fn cancel_job_impl(&self, job_id: &str) -> Result<()> {
+        let job_id = check_path_segment(job_id, "job id")?;
         let url = format!("{}/v1/jobs/{}", self.config.api_url, job_id);
 
         let response = self
@@ -682,6 +739,45 @@ struct IBMResults {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn debug_output_hides_the_token() {
+        let config = IBMConfig::new("secret-token-value");
+        let shown = format!("{config:?}");
+        assert!(!shown.contains("secret-token-value"));
+        assert!(shown.contains("<redacted>"));
+    }
+
+    #[test]
+    fn api_url_must_use_https_unless_local() {
+        assert!(check_api_url("https://api.quantum.ibm.com").is_ok());
+        assert!(check_api_url("http://localhost:8080").is_ok());
+        assert!(check_api_url("http://127.0.0.1/v1").is_ok());
+        assert!(check_api_url("http://api.quantum.ibm.com").is_err());
+        assert!(check_api_url("http://localhost.evil.com").is_err());
+        assert!(check_api_url("ftp://example.com").is_err());
+    }
+
+    #[test]
+    fn plain_http_config_is_rejected_before_any_request() {
+        let config = IBMConfig::new("t").with_api_url("http://example.com");
+        let err = IBMQuantumBackend::new(config, "ibm_brisbane")
+            .err()
+            .unwrap();
+        assert!(matches!(err, BackendError::InvalidConfiguration(_)));
+    }
+
+    #[test]
+    fn path_segments_reject_anything_but_plain_ids() {
+        assert!(check_path_segment("ibm_brisbane", "backend name").is_ok());
+        assert!(check_path_segment("cv1-abc_123", "job id").is_ok());
+        for bad in ["", "../admin", "a/b", "a?x=1", "a#b", "a b", "%2e%2e"] {
+            assert!(check_path_segment(bad, "job id").is_err(), "{bad}");
+        }
+        let config = IBMConfig::new("t").with_api_url("https://example.invalid");
+        let err = IBMQuantumBackend::new(config, "../v1/users").err().unwrap();
+        assert!(matches!(err, BackendError::InvalidConfiguration(_)));
+    }
 
     #[test]
     fn test_config_creation() {

@@ -12,7 +12,10 @@ use ferriq_core::Gate;
 use ferriq_gates::standard::*;
 
 use super::lexer::{tokenize, Token, TokenKind};
-use super::{Measurement, QasmError, Register};
+use super::{
+    Measurement, QasmError, Register, MAX_CLBITS, MAX_EXPRESSION_DEPTH, MAX_EXPRESSION_NODES,
+    MAX_GATE_EXPANSIONS, MAX_OPERATIONS, MAX_QUBITS,
+};
 
 const QELIB1_INC: &str = include_str!("qelib1.inc");
 
@@ -41,6 +44,7 @@ pub(crate) fn lower(source: &str, native: bool) -> Result<Lowered, QasmError> {
         measured: Vec::new(),
         native,
         qelib1_loaded: false,
+        expansions: 0,
     };
     let mut parser = Parser::new(tokenize(source)?, false);
     parser.parse_program(&mut state, true)?;
@@ -164,6 +168,8 @@ struct State {
     measured: Vec<bool>,
     native: bool,
     qelib1_loaded: bool,
+    /// Gate uses expanded so far, bounded by `MAX_GATE_EXPANSIONS`
+    expansions: usize,
 }
 
 /// A gate argument at the top level: a whole register or one element of it.
@@ -204,6 +210,12 @@ impl State {
                 ));
             }
         }
+        if self.ops.len() >= MAX_OPERATIONS {
+            return Err(err_at(
+                at,
+                format!("the program expands to more than {MAX_OPERATIONS} gates"),
+            ));
+        }
         self.ops.push((gate, qubits));
         Ok(())
     }
@@ -217,6 +229,15 @@ impl State {
         qubits: &[usize],
         at: &Token,
     ) -> Result<(), QasmError> {
+        self.expansions += 1;
+        if self.expansions > MAX_GATE_EXPANSIONS {
+            return Err(err_at(
+                at,
+                format!(
+                    "the program's gate definitions expand more than {MAX_GATE_EXPANSIONS} times"
+                ),
+            ));
+        }
         match name {
             "U" => {
                 return self.push(
@@ -312,6 +333,10 @@ struct Parser {
     tokens: Vec<Token>,
     pos: usize,
     in_library: bool,
+    /// Current nesting depth inside a parameter expression
+    expr_depth: usize,
+    /// Operator nodes in the parameter expression being parsed
+    expr_nodes: usize,
 }
 
 impl Parser {
@@ -320,6 +345,8 @@ impl Parser {
             tokens,
             pos: 0,
             in_library,
+            expr_depth: 0,
+            expr_nodes: 0,
         }
     }
 
@@ -486,6 +513,22 @@ impl Parser {
             .any(|r| r.name == name)
         {
             return Err(err_at(&name_token, format!("register '{name}' is already declared")));
+        }
+        let (total, limit) = if kind == "qreg" {
+            (state.num_qubits, MAX_QUBITS)
+        } else {
+            (state.num_clbits, MAX_CLBITS)
+        };
+        if size > limit - total {
+            let what = if kind == "qreg" {
+                "qubits"
+            } else {
+                "classical bits"
+            };
+            return Err(err_at(
+                &name_token,
+                format!("register '{name}' would take the program past {limit} {what}"),
+            ));
         }
         if kind == "qreg" {
             state.qregs.push(Register {
@@ -828,7 +871,22 @@ impl Parser {
     //   term  := unary (('*' | '/') unary)*
     //   unary := '-' unary | power
     //   power := atom ('^' unary)?
+    /// Count one operator node of the expression being parsed.
+    fn add_expr_node(&mut self) -> Result<(), QasmError> {
+        self.expr_nodes += 1;
+        if self.expr_nodes > MAX_EXPRESSION_NODES {
+            return Err(err_at(
+                self.peek(),
+                format!("expression has more than {MAX_EXPRESSION_NODES} operations"),
+            ));
+        }
+        Ok(())
+    }
+
     fn parse_expr(&mut self, params: &[String]) -> Result<Expr, QasmError> {
+        if self.expr_depth == 0 {
+            self.expr_nodes = 0;
+        }
         let mut lhs = self.parse_term(params)?;
         loop {
             let op = if self.eat_symbol("+") {
@@ -838,6 +896,7 @@ impl Parser {
             } else {
                 return Ok(lhs);
             };
+            self.add_expr_node()?;
             let rhs = self.parse_term(params)?;
             lhs = Expr::Bin(op, Box::new(lhs), Box::new(rhs));
         }
@@ -853,13 +912,28 @@ impl Parser {
             } else {
                 return Ok(lhs);
             };
+            self.add_expr_node()?;
             let rhs = self.parse_unary(params)?;
             lhs = Expr::Bin(op, Box::new(lhs), Box::new(rhs));
         }
     }
 
     fn parse_unary(&mut self, params: &[String]) -> Result<Expr, QasmError> {
+        if self.expr_depth >= MAX_EXPRESSION_DEPTH {
+            return Err(err_at(
+                self.peek(),
+                format!("expression is nested more than {MAX_EXPRESSION_DEPTH} levels deep"),
+            ));
+        }
+        self.expr_depth += 1;
+        let result = self.parse_unary_inner(params);
+        self.expr_depth -= 1;
+        result
+    }
+
+    fn parse_unary_inner(&mut self, params: &[String]) -> Result<Expr, QasmError> {
         if self.eat_symbol("-") {
+            self.add_expr_node()?;
             return Ok(Expr::Neg(Box::new(self.parse_unary(params)?)));
         }
         if self.eat_symbol("+") {
@@ -867,6 +941,7 @@ impl Parser {
         }
         let base = self.parse_atom(params)?;
         if self.eat_symbol("^") {
+            self.add_expr_node()?;
             let exponent = self.parse_unary(params)?;
             return Ok(Expr::Bin(BinOp::Pow, Box::new(base), Box::new(exponent)));
         }
@@ -885,6 +960,7 @@ impl Parser {
             TokenKind::Ident(name) if name == "pi" => Ok(Expr::Num(std::f64::consts::PI)),
             TokenKind::Ident(name) => {
                 if let Some(func) = Func::from_name(name) {
+                    self.add_expr_node()?;
                     self.expect_symbol("(")?;
                     let arg = self.parse_expr(params)?;
                     self.expect_symbol(")")?;
@@ -939,6 +1015,7 @@ mod tests {
             measured: Vec::new(),
             native: true,
             qelib1_loaded: false,
+            expansions: 0,
         };
         let mut parser = Parser::new(tokenize("include \"qelib1.inc\";").unwrap(), false);
         parser.parse_program(&mut state, true).unwrap();
