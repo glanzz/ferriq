@@ -617,9 +617,9 @@ where
                     self.config.beta_learning_rate * grad_result.gradients[beta_idx];
 
                 // Simple convergence check for this layer
-                let layer_converged =
-                    grad_result.gradients[gamma_idx].abs() < self.config.gradient_tolerance
-                        && grad_result.gradients[beta_idx].abs() < self.config.gradient_tolerance;
+                let layer_converged = grad_result.gradients[gamma_idx].abs()
+                    < self.config.gradient_tolerance
+                    && grad_result.gradients[beta_idx].abs() < self.config.gradient_tolerance;
                 let status = if layer_converged {
                     ConvergenceStatus::GradientConverged
                 } else {
@@ -630,7 +630,12 @@ where
                     parameters: params.clone(),
                     energy,
                     gradient: grad_result.gradients.clone(),
-                    gradient_norm: grad_result.gradients.iter().map(|g| g * g).sum::<f64>().sqrt(),
+                    gradient_norm: grad_result
+                        .gradients
+                        .iter()
+                        .map(|g| g * g)
+                        .sum::<f64>()
+                        .sqrt(),
                     energy_change,
                     step_time: iter_start.elapsed(),
                     status,

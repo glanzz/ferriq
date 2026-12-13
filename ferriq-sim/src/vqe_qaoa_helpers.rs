@@ -40,10 +40,8 @@ pub fn qaoa_circuit(
         let gamma = params[param_idx];
         param_idx += 1;
         for &(q, coeff) in cost_hamiltonian {
-            let _ = circuit.add_gate(
-                Arc::new(RotationZ::new(2.0 * coeff * gamma)),
-                &[QubitId::new(q)],
-            );
+            let _ =
+                circuit.add_gate(Arc::new(RotationZ::new(2.0 * coeff * gamma)), &[QubitId::new(q)]);
         }
         // Mixer Hamiltonian: exp(-i beta X)
         let beta = params[param_idx];
