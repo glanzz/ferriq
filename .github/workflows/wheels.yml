@@ -194,7 +194,7 @@ jobs:
         run: python -m pytest tests --ignore=tests/benchmarks
 
   publish:
-    name: Publish to ${{ github.event_name == 'push' && 'PyPI' || 'TestPyPI' }}
+    name: Publish to PyPI or TestPyPI
     if: >-
       (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
       (github.event_name == 'workflow_dispatch' && inputs.publish == 'testpypi')
