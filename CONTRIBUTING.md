@@ -1,6 +1,6 @@
-# Contributing to SimQ
+# Contributing to Ferriq
 
-Thanks for helping make SimQ better. Bug reports, examples, docs, new gates,
+Thanks for helping make Ferriq better. Bug reports, examples, docs, new gates,
 compiler passes and performance work are all welcome.
 
 ## Quick start
@@ -8,15 +8,15 @@ compiler passes and performance work are all welcome.
 ```bash
 git clone https://github.com/glanzz/simq.git
 cd simq
-cargo build --workspace --exclude simq-py
-cargo test  --workspace --exclude simq-py
+cargo build --workspace --exclude ferriq-py
+cargo test  --workspace --exclude ferriq-py
 ```
 
-`simq-py` is a PyO3 extension module, so it is built with
+`ferriq-py` is a PyO3 extension module, so it is built with
 [maturin](https://www.maturin.rs/) rather than plain `cargo`:
 
 ```bash
-cd simq-py
+cd ferriq-py
 pip install maturin
 maturin develop --release
 pytest
@@ -25,7 +25,7 @@ pytest
 ## Before you open a pull request
 
 - `cargo fmt --all` and `cargo clippy --all-targets --all-features -- -D warnings` pass.
-- `cargo test --workspace --exclude simq-py` passes, with and without `--all-features`.
+- `cargo test --workspace --exclude ferriq-py` passes, with and without `--all-features`.
 - New behaviour has a test. Numerical changes are checked against a reference
   (an exact matrix, or Qiskit / qulacs output) to 1e-10 or better.
 - Performance claims come with the command that reproduces them

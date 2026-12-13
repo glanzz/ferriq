@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """High-qubit scaling probe for Qiskit Aer -- the Aer-side counterpart of
-``simq-sim/examples/scaling_probe.rs`` and ``benchmarks/qulacs_scaling_probe.py``.
+``ferriq-sim/examples/scaling_probe.rs`` and ``benchmarks/qulacs_scaling_probe.py``.
 
 Times the identical 1-layer VQE-style circuit (H layer, then one layer of
 RY / CNOT-chain / RZ) at increasing qubit counts, matching the other two

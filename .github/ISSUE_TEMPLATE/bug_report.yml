@@ -20,10 +20,10 @@ body:
   - type: input
     id: version
     attributes:
-      label: SimQ version or commit
+      label: Ferriq version or commit
       placeholder: e.g. main @ 650d1bd
   - type: input
     id: env
     attributes:
       label: Environment
-      placeholder: OS, CPU, Rust version (rustc -V), Python version if using simq-py
+      placeholder: OS, CPU, Rust version (rustc -V), Python version if using ferriq-py

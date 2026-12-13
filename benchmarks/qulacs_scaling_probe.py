@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """High-qubit scaling probe for qulacs -- the qulacs-side counterpart of
-``simq-sim/examples/scaling_probe.rs``.
+``ferriq-sim/examples/scaling_probe.rs``.
 
 Times the identical 1-layer VQE-style circuit (H layer, then one layer of
 RY / CNOT-chain / RZ) at increasing qubit counts, matching
@@ -8,14 +8,14 @@ RY / CNOT-chain / RZ) at increasing qubit counts, matching
 order). Run individual sizes to bound memory, same as the Rust probe:
 ``python3 benchmarks/qulacs_scaling_probe.py 20 22 24``.
 
-Unlike SimQ/Aer (see BENCHMARKS.md's "30-qubit failure mode" note), qulacs
+Unlike Ferriq/Aer (see BENCHMARKS.md's "30-qubit failure mode" note), qulacs
 has no built-in memory-aware qubit cap -- it will simply try to allocate the
 state and let the OS allocator/OOM-killer decide. 30 qubits (16 GiB) is
 deliberately not attempted here for that reason.
 
 Note the sign-convention fix from ``qulacs_baseline.py`` applies here too:
 angles passed to ``add_RY_gate``/``add_RZ_gate`` are negated to match
-Qiskit/simq's ``exp(-i*theta/2*P)`` convention (qulacs implements
+Qiskit/ferriq's ``exp(-i*theta/2*P)`` convention (qulacs implements
 ``exp(+i*theta/2*P)``), verified empirically in ``qulacs_baseline.py``.
 """
 

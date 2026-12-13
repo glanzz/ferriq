@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use SimQ in your research, please cite it as below."
-title: "SimQ: a high-performance quantum circuit simulator and compiler in Rust"
+message: "If you use Ferriq in your research, please cite it as below."
+title: "Ferriq: a high-performance quantum circuit simulator and compiler in Rust"
 type: software
 authors:
   - given-names: Bhargav

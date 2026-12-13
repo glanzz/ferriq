@@ -1,12 +1,12 @@
 ---
 myst:
   html_meta:
-    description: "Install the SimQ quantum computing SDK: add the Rust crate to Cargo.toml or build the Python bindings with maturin."
+    description: "Install the Ferriq quantum computing SDK: add the Rust crate to Cargo.toml or build the Python bindings with maturin."
 ---
 
 # Installation
 
-SimQ ships as a Rust workspace with an optional Python extension. Pick the
+Ferriq ships as a Rust workspace with an optional Python extension. Pick the
 track that matches how you want to use it.
 
 ## Rust
@@ -15,17 +15,16 @@ Add the umbrella crate to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-simq = { git = "https://github.com/glanzz/simq" }
+ferriq = { git = "https://github.com/glanzz/simq" }
 ```
 
-```{warning}
-The `simq` name on crates.io and PyPI belongs to unrelated projects, so
-`simq = "0.1"`, `cargo add simq` and `pip install simq` will not install this
-SDK. Depend on the Git repository until a registry release is published.
+```{note}
+Ferriq (formerly SimQ) is not on crates.io or PyPI yet. Depend on the Git
+repository until the first registry release is published.
 ```
 
-The `simq` crate re-exports every subcrate (`simq-core`, `simq-gates`,
-`simq-sim`, `simq-state`, `simq-compiler`, `simq-backend`), so a single
+The `ferriq` crate re-exports every subcrate (`ferriq-core`, `ferriq-gates`,
+`ferriq-sim`, `ferriq-state`, `ferriq-compiler`, `ferriq-backend`), so a single
 dependency is all you need.
 
 ### Requirements
@@ -38,24 +37,24 @@ dependency is all you need.
 ```bash
 git clone https://github.com/glanzz/simq.git
 cd simq
-cargo build --workspace --exclude simq-py
-cargo test  --workspace --exclude simq-py
+cargo build --workspace --exclude ferriq-py
+cargo test  --workspace --exclude ferriq-py
 ```
 
 ```{note}
-`simq-py` is a PyO3 *extension module*; it can only be linked when loaded
+`ferriq-py` is a PyO3 *extension module*; it can only be linked when loaded
 by a Python interpreter, so it is excluded from plain `cargo build`/`cargo
 test` runs and built separately with maturin (see below).
 ```
 
 ## Python
 
-The Python bindings live in the [`simq-py`](https://github.com/glanzz/simq/tree/main/simq-py)
+The Python bindings live in the [`ferriq-py`](https://github.com/glanzz/simq/tree/main/ferriq-py)
 crate and are built with [maturin](https://www.maturin.rs/):
 
 ```bash
 git clone https://github.com/glanzz/simq.git
-cd simq/simq-py
+cd simq/ferriq-py
 
 # Create and activate a virtual environment (recommended)
 python -m venv .venv
@@ -69,8 +68,8 @@ maturin develop --release
 Verify the install:
 
 ```python
-import simq
-print(simq.__version__)
+import ferriq
+print(ferriq.__version__)
 ```
 
 ### Development install
@@ -78,7 +77,7 @@ print(simq.__version__)
 For working on the bindings themselves (tests, benchmarks, docs tooling):
 
 ```bash
-cd simq-py
+cd ferriq-py
 pip install -e ".[dev]"
 maturin develop
 pytest

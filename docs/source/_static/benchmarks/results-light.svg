@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="914" height="366" viewBox="0 0 914 366" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
 <rect width="914" height="366" fill="#fcfcfb" rx="8"/>
-<text x="46" y="26" fill="#0b0b0b" font-size="15" font-weight="600">SimQ vs Qiskit vs qsim vs qulacs — median time per full evaluation (log scale, lower is better)</text>
+<text x="46" y="26" fill="#0b0b0b" font-size="15" font-weight="600">Ferriq vs Qiskit vs qsim vs qulacs — median time per full evaluation (log scale, lower is better)</text>
 <text x="46" y="44" fill="#52514e" font-size="11">Identical cross-validated circuits (12 values agree to 1e-12 vs Qiskit/qulacs, 5e-6 vs qsim) · Xeon 2.10 GHz, 4 vCPU · Qiskit 2.5.0/Aer 0.17.2 · Cirq 1.7.0/qsim 0.22.0 · qulacs 0.6.13 · ./benchmarks/run.sh</text>
 <rect x="46" y="80" width="10" height="10" rx="2" fill="#2a78d6"/>
-<text x="60" y="89" fill="#52514e" font-size="11">SimQ</text>
+<text x="60" y="89" fill="#52514e" font-size="11">Ferriq</text>
 <rect x="114" y="80" width="10" height="10" rx="2" fill="#1baf7a"/>
 <text x="128" y="89" fill="#52514e" font-size="11">Statevector</text>
 <rect x="238" y="80" width="10" height="10" rx="2" fill="#eda100"/>

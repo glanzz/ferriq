@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Qiskit baseline for the SimQ end-to-end benchmark suite.
+"""Qiskit baseline for the Ferriq end-to-end benchmark suite.
 
-Implements EXACTLY the same workloads as ``simq::bench_workloads`` (used by
-``cargo bench -p simq --bench end_to_end`` and ``examples/xcheck_bench.rs``):
+Implements EXACTLY the same workloads as ``ferriq::bench_workloads`` (used by
+``cargo bench -p ferriq --bench end_to_end`` and ``examples/xcheck_bench.rs``):
 
 * vqe_energy/{4,8,12,16}q  - hardware-efficient ansatz (H layer, then 3 layers
   of RY / CNOT-chain / RZ with deterministic per-qubit angles), observable
@@ -29,7 +29,7 @@ Implements EXACTLY the same workloads as ``simq::bench_workloads`` (used by
   - the same VQE/QAOA circuits above, run at NUM_INSTANCES different
   deterministic parameter offsets, at one representative qubit count. Not a
   statistical-robustness study (NUM_INSTANCES is small, see
-  ``simq::bench_workloads::NUM_INSTANCES`` docs for why) -- it exists so
+  ``ferriq::bench_workloads::NUM_INSTANCES`` docs for why) -- it exists so
   this suite isn't only ever validated/timed against the one hand-picked
   circuit per workload, which QED-C's application-oriented benchmarking
   guidance flags as a real overfitting risk once a structure-aware compiler
@@ -42,7 +42,7 @@ Timings are measured for two Qiskit execution paths:
 
 Fairness notes (all favor Qiskit):
 * Circuits are built ONCE outside the timed region; Aer circuits are also
-  transpiled ONCE outside the timed region. The SimQ benchmark rebuilds and
+  transpiled ONCE outside the timed region. The Ferriq benchmark rebuilds and
   re-optimizes its circuit inside every timed iteration.
 * Aer energy evaluations use ``save_expectation_value`` so a single execute
   returns the energy (no statevector round-trip through Python).
@@ -67,10 +67,10 @@ VQE_LAYERS = 3
 QAOA_GAMMA = [0.8, 0.4]
 QAOA_BETA = [0.7, 0.35]
 GHZ_SHOTS = 1024
-NUM_INSTANCES = 5  # keep in sync with simq::bench_workloads::NUM_INSTANCES
+NUM_INSTANCES = 5  # keep in sync with ferriq::bench_workloads::NUM_INSTANCES
 MULTI_INSTANCE_SIZE = 8
-RCS_LAYERS = 8  # keep in sync with simq::bench_workloads::RCS_LAYERS
-QFT_INPUT_K = 1  # keep in sync with simq::bench_workloads::QFT_INPUT_K
+RCS_LAYERS = 8  # keep in sync with ferriq::bench_workloads::RCS_LAYERS
+QFT_INPUT_K = 1  # keep in sync with ferriq::bench_workloads::QFT_INPUT_K
 
 
 def vqe_theta(layer, qubit, n):
@@ -164,7 +164,7 @@ def qft_circuit(n, k):
 
     Hand-decomposed with explicit ``cp``/``swap`` gates (not Qiskit's
     ``QFT`` circuit-library class) so the gate sequence is guaranteed
-    identical to ``simq::bench_workloads::qft_circuit`` -- using the
+    identical to ``ferriq::bench_workloads::qft_circuit`` -- using the
     library class would leave the exact decomposition/ordering to Qiskit,
     which this suite's 1e-12 cross-check can't tolerate any ambiguity in.
     """
@@ -172,7 +172,7 @@ def qft_circuit(n, k):
     for q in range(n):
         if (k >> q) & 1:
             qc.x(q)
-    # See simq::bench_workloads::qft_circuit's comment: targets must be
+    # See ferriq::bench_workloads::qft_circuit's comment: targets must be
     # processed high-to-low, with each control `j < i` still classical
     # (unprocessed) at the time it's used, or the ladder silently applies no
     # net phase for basis-state inputs.
@@ -196,7 +196,7 @@ def rcs_angle(layer, qubit, n):
 
 def random_circuit(n):
     """Alternating single-qubit / brickwork-CZ layers -- see
-    ``simq::bench_workloads``'s module docs on random circuit sampling for
+    ``ferriq::bench_workloads``'s module docs on random circuit sampling for
     why the gate choices are deterministic formulas, not a seeded PRNG."""
     qc = QuantumCircuit(n)
     for layer in range(RCS_LAYERS):
@@ -305,7 +305,7 @@ def main():
         # QFT/RCS have no save_expectation_value analogue (the probe value
         # is a raw amplitude/probability, not an operator expectation), so
         # Aer timing uses save_statevector -- still the full run+retrieve
-        # SimQ itself pays (run_to_dense also materializes the whole dense
+        # Ferriq itself pays (run_to_dense also materializes the whole dense
         # state before extracting one entry).
         qft_aer = qft_qc.copy()
         qft_aer.save_statevector()
@@ -373,7 +373,7 @@ def main():
 
     # ---- Multi-instance GHZ sampling (timing only, no cross-checked value --
     # GHZ's circuit has no continuous parameters to perturb; see
-    # simq::bench_workloads::ghz_sample_instances docs) -----------------------
+    # ferriq::bench_workloads::ghz_sample_instances docs) -----------------------
     ghz_qc = ghz_circuit(n)
 
     def run_all_ghz_seeds_sv():
