@@ -26,12 +26,27 @@ The first release on crates.io.
 - An OpenQASM 2 importer (`ferriq::qasm::parse_qasm2`,
   `QuantumCircuit::from_qasm2`) with the full `qelib1.inc` gate set. It gives
   the same final states as Qiskit on every QASMBench small and medium circuit
-  it reads, up to 22 qubits.
+  it reads, up to 22 qubits. It refuses files past fixed limits (65,536
+  qubits, 4 million operations, 50 million gate expansions, expressions 64
+  deep) so an untrusted file cannot exhaust memory or the stack.
 - Noise models for density-matrix and trajectory simulation.
 - Experimental hardware backends, transpiler and SABRE routing behind the
   `experimental-backend` feature.
 
+### Security
+
+- The SIMD gate functions in `ferriq-state` and the simulator kernels check
+  the state length and qubit indices before indexing. Before this, a wrong
+  qubit count or a state length that is not a power of two led to reads and
+  writes past the end of the state vector.
+- The experimental IBM Quantum backend hides its token in `Debug` output,
+  refuses a non-HTTPS API URL except for localhost, and checks backend names
+  and job ids before putting them in a URL.
+
 ### Fixed
+
+- `Circuit::from_bytes` and `Circuit::from_json` return an error for a
+  circuit with 0 qubits instead of panicking.
 
 - Gate fusion could put a fused block ahead of gates it depended on, giving
   wrong states on some circuits of 14 or more qubits with default settings.
