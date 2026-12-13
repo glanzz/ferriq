@@ -29,7 +29,7 @@ The umbrella crate `ferriq` re-exports everything, module by module:
 | `ferriq::sim` | `ferriq-sim` | `Simulator`, `SimulatorConfig`, execution engine, gradients, optimizers, VQE/QAOA helpers |
 | `ferriq::state` | `ferriq-state` | Sparse/dense state vectors, density matrices, measurement, `PauliObservable` |
 | `ferriq::compiler` | `ferriq-compiler` | Optimization passes and pipelines |
-| `ferriq::backend` | `ferriq-backend` | `QuantumBackend` trait, transpiler, routing, IBM Quantum, local simulator |
+| `ferriq::backend` | `ferriq-backend` | Experimental (feature `experimental-backend`): `QuantumBackend` trait, transpiler, routing, IBM Quantum, local simulator |
 
 ## Most-used types at the crate root
 

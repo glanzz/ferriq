@@ -11,6 +11,12 @@ equivalent forms. The simulator can invoke it automatically
 (`SimulatorConfig::with_optimization_level`), or you can run passes
 yourself for full control.
 
+```{note}
+Optimization passes such as gate fusion are part of the stable core. Gate
+decomposition and hardware-aware compilation are experimental, and their
+APIs may change in any release.
+```
+
 ## Optimization passes
 
 | Pass | What it does |

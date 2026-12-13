@@ -8,6 +8,24 @@
 
 Ferriq (formerly SimQ) is a quantum computing SDK in Rust, built for speed without giving up type safety or an ergonomic API.
 
+## What Ferriq is for
+
+Ferriq is a fast, exact state-vector simulator for variational quantum
+algorithms such as VQE and QAOA, written in Rust with Python bindings. The
+stable core is:
+
+- Exact state-vector simulation (hybrid sparse/dense storage, SIMD kernels, gate fusion)
+- The standard gate set, parameterized circuits, measurement and sampling
+- Expectation values of Pauli observables and gradients
+- Noise through Kraus channels
+- Python bindings for all of the above
+
+**Experimental**, off by default and outside any stability promise: hardware
+backends (IBM Quantum through Qiskit Runtime), the transpiler, SABRE routing,
+gate decomposition and hardware-aware compilation. Enable them with the
+`experimental-backend` feature. Other providers and GPU execution are not
+implemented.
+
 ## Benchmarks
 
 Every number below comes from a cross-validated suite: Ferriq's output is checked against Qiskit (to 1e-12), qsim (to 5e-6), and qulacs (to 1e-12) on identical circuits before any timing is trusted. Full methodology, all 20 workloads, and the one documented loss are in [BENCHMARKS.md](BENCHMARKS.md); `./benchmarks/run.sh` reproduces it.
@@ -111,7 +129,6 @@ optimizers and gradient methods (`vqe_h2_molecule`, `qaoa_maxcut`, ...).
   builder.qubit(5).unwrap_err(); // qubit 5 doesn't exist, caught immediately
   ```
 - **Memory-aware, not just memory-efficient**: a hybrid sparse/dense state representation, and `Simulator::run` derives its qubit cap from actual available memory (`16 x 2^n` bytes per state), refusing an oversized circuit cleanly instead of aborting. Measured cap: 29 qubits on 15 GiB of RAM (see BENCHMARKS.md).
-- **Hardware ready**: the same circuit code runs on the simulator or against IBM Quantum through Qiskit Runtime (AWS Braket is planned).
 - **Built-in gradients**: automatic gradient computation for VQE/QAOA-style variational algorithms.
 - **Compile-time gate matrix caching**: common rotation angles resolve in 0-5ns instead of computing a matrix at runtime; see [`ferriq-gates/COMPILE_TIME_CACHING.md`](ferriq-gates/COMPILE_TIME_CACHING.md) for the full design and its accuracy guarantee (cache hits are exact-match only, to 1e-12; never approximated).
 
@@ -122,9 +139,9 @@ optimizers and gradient methods (`vqe_h2_molecule`, `qaoa_maxcut`, ...).
 - **ferriq-state**: Quantum state representations (sparse/dense)
 - **ferriq-gates**: Gate library with SIMD optimizations and compile-time caching
 - **ferriq-macros**: Procedural macros for compile-time code generation
-- **ferriq-compiler**: Circuit optimization passes
+- **ferriq-compiler**: Circuit optimization passes such as gate fusion (decomposition and hardware-aware compilation are experimental)
 - **ferriq-sim**: High-performance simulator
-- **ferriq-backend**: Hardware backend abstraction
+- **ferriq-backend**: Experimental: hardware backends, transpiler and routing
 
 ## Documentation
 
@@ -135,7 +152,7 @@ The full documentation lives at **[glanzz.github.io/simq](https://glanzz.github.
 | [Installation](https://glanzz.github.io/simq/getting-started/installation.html) | Rust crate setup and Python bindings via maturin |
 | [Quickstart (Rust)](https://glanzz.github.io/simq/getting-started/quickstart-rust.html) | Your first circuit in five minutes |
 | [Quickstart (Python)](https://glanzz.github.io/simq/getting-started/quickstart-python.html) | The Python API tour |
-| [User guide](https://glanzz.github.io/simq/guide/circuits.html) | Circuits, simulation, VQE/QAOA, compiler, noise, backends |
+| [User guide](https://glanzz.github.io/simq/guide/circuits.html) | Circuits, simulation, VQE/QAOA, compiler, noise, experimental backends |
 | [Examples](https://glanzz.github.io/simq/examples/) | Every runnable example in the workspace, catalogued |
 | [Architecture](https://glanzz.github.io/simq/architecture/) | How the eight crates fit together |
 | [Contributing](https://glanzz.github.io/simq/contributing/) | Dev setup, testing, and the PR workflow |

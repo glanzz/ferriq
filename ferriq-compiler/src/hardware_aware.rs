@@ -1,5 +1,8 @@
 //! Hardware-aware compilation
 //!
+//! **Experimental.** This module is outside Ferriq's stable core and its API
+//! may change in any release. The simulator does not depend on it.
+//!
 //! This module provides traits and implementations for compiling circuits
 //! optimized for specific quantum hardware platforms.
 

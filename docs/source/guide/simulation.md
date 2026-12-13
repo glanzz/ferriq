@@ -98,6 +98,6 @@ them directly.
 
 ## GPU
 
-`ferriq-sim` includes experimental GPU support (`gpu.rs`, WGSL shaders under
-`shaders/`) behind the `use_gpu` config flag. Treat it as experimental —
-the CPU path is the reference implementation.
+GPU execution is not implemented. `ferriq-sim` has a `gpu` feature and a
+`use_gpu` config flag, but every GPU entry point returns an error for now.
+The CPU path is the only supported one.

@@ -1,5 +1,8 @@
 //! Gate decomposition for quantum circuits
 //!
+//! **Experimental.** This module is outside Ferriq's stable core and its API
+//! may change in any release. The simulator does not depend on it.
+//!
 //! This module provides comprehensive gate decomposition functionality for translating
 //! quantum gates into different basis gate sets. Decomposition is essential for:
 //!

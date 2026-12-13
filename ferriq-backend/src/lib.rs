@@ -1,5 +1,10 @@
 //! Hardware Backend Abstraction for Ferriq
 //!
+//! **Experimental.** This crate (hardware backends, the transpiler and SABRE
+//! routing) is outside Ferriq's stable core: its API may change in any
+//! release. From the `ferriq` crate, enable the `experimental-backend`
+//! feature to use it.
+//!
 //! This crate provides a unified interface for executing quantum circuits on
 //! different backends, including:
 //! - Local simulators (built-in)
