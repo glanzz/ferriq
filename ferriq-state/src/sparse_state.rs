@@ -371,10 +371,10 @@ impl SparseState {
             let bit = (basis_idx >> qubit) & 1;
 
             if bit == 0 {
-                // This amplitude has qubit in |0⟩ state
-                // a00 amplitude → a11 basis after gate
-                let contribution_0 = gate_matrix[0] * amp; // |0⟩ ← |0⟩ (top-left)
-                let contribution_1 = gate_matrix[1] * amp; // |1⟩ ← |0⟩ (top-right)
+                // The qubit is |0⟩, so this amplitude feeds column 0 of the
+                // row-major matrix [m00, m01, m10, m11].
+                let contribution_0 = gate_matrix[0] * amp; // m00: |0⟩ ← |0⟩
+                let contribution_1 = gate_matrix[2] * amp; // m10: |1⟩ ← |0⟩
 
                 if contribution_0.norm_sqr() > 1e-14 {
                     *new_amplitudes
@@ -387,9 +387,9 @@ impl SparseState {
                         .or_insert(Complex64::new(0.0, 0.0)) += contribution_1;
                 }
             } else {
-                // This amplitude has qubit in |1⟩ state
-                let contribution_0 = gate_matrix[2] * amp; // |0⟩ ← |1⟩ (bottom-left)
-                let contribution_1 = gate_matrix[3] * amp; // |1⟩ ← |1⟩ (bottom-right)
+                // The qubit is |1⟩, so this amplitude feeds column 1.
+                let contribution_0 = gate_matrix[1] * amp; // m01: |0⟩ ← |1⟩
+                let contribution_1 = gate_matrix[3] * amp; // m11: |1⟩ ← |1⟩
 
                 if contribution_0.norm_sqr() > 1e-14 {
                     *new_amplitudes
@@ -461,7 +461,8 @@ impl SparseState {
                 let out_bit0 = (out_state >> 1) & 1;
                 let out_bit1 = out_state & 1;
 
-                let matrix_idx = (input_state * 4 + out_state) as usize;
+                // Row-major: row is the output, column the input.
+                let matrix_idx = (out_state * 4 + input_state) as usize;
                 let contribution = gate_matrix[matrix_idx] * amp;
 
                 if contribution.norm_sqr() > 1e-14 {
