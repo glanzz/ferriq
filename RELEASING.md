@@ -11,8 +11,8 @@ published to crates.io.
    `CHANGELOG.md` to a new version heading, and set `version` in
    `[workspace.package]` and in the internal dependencies under
    `[workspace.dependencies]` of the root `Cargo.toml` to the new version.
-   Set `version` in `ferriq-py/pyproject.toml` and `ferriq-py/Cargo.toml` to
-   the same version.
+   Set `version` in `ferriq-py/pyproject.toml` to the same version.
+   (`ferriq-py/Cargo.toml` takes the workspace version.)
 2. Check that everything packages and builds from the packaged sources:
 
    ```bash
