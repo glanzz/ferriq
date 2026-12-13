@@ -580,9 +580,9 @@ impl HardwareNoiseModel {
         }
 
         // T1/T2 decoherence over total time (simplified)
-        for qubit in 0..self.num_qubits {
-            let t1 = self.qubit_properties[qubit].t1;
-            let t2 = self.qubit_properties[qubit].t2;
+        for props in self.qubit_properties.iter().take(self.num_qubits) {
+            let t1 = props.t1;
+            let t2 = props.t2;
 
             // Approximate fidelity loss from decoherence
             let t1_factor = (-total_time_us / t1).exp();
