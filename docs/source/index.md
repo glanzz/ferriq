@@ -65,8 +65,8 @@ Every number below comes from a cross-validated suite: Ferriq's output is checke
 against Qiskit (to 1e-12), qsim (to 5e-6), and qulacs (to 1e-12) on identical
 circuits before any timing is trusted. Full methodology, all 20 workloads, and
 the one documented loss are in
-[BENCHMARKS.md](https://github.com/glanzz/simq/blob/main/BENCHMARKS.md);
-`./benchmarks/run.sh` reproduces it.
+the [ferriq-benchmarks](https://github.com/glanzz/ferriq-benchmarks) repository,
+which reproduces every number with one command.
 
 ```{raw} html
 <div class="ferriq-chart-wrap">
@@ -102,7 +102,7 @@ aborting.*
 
 This isn't cherry-picked: the suite also loses one workload (deep QFT at 16
 qubits, where the gate structure is long-range and Ferriq's fusion pass is
-local), and BENCHMARKS.md documents that loss and why it happens, not just
+local), and the benchmark repository documents that loss and why it happens, not just
 the wins.
 
 ## Why Ferriq?

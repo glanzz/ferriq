@@ -29,7 +29,7 @@ pytest
 - New behaviour has a test. Numerical changes are checked against a reference
   (an exact matrix, or Qiskit / qulacs output) to 1e-10 or better.
 - Performance claims come with the command that reproduces them
-  (see [BENCHMARKS.md](BENCHMARKS.md) and `./benchmarks/run.sh`).
+  (see the [ferriq-benchmarks](https://github.com/glanzz/ferriq-benchmarks) repository).
 - User-facing changes are reflected in the docs under `docs/source/`.
 
 ## Finding something to work on

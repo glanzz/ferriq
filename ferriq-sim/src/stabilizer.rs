@@ -424,7 +424,7 @@ mod tests {
 
     #[test]
     fn ghz_sampling_matches_uniform_two_outcome_distribution() {
-        // Mirrors ferriq::bench_workloads::ghz_circuit's structure: this is
+        // Mirrors ghz_circuit in the ferriq-benchmarks repository: this is
         // the exact shape the benchmark suite's Clifford GHZ workload uses.
         let n = 10;
         let mut circuit = qc(n);

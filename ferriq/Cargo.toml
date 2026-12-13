@@ -24,7 +24,7 @@ mimalloc = { version = "0.1", optional = true }
 # `#[global_allocator]` note in src/lib.rs for why this is opt-in rather
 # than a default: it's a process-wide choice a library shouldn't impose on
 # downstream binaries that link it. Off by default; benchmarks enable it
-# explicitly to measure the effect (see BENCHMARKS.md).
+# explicitly to measure the effect (see the ferriq-benchmarks repository).
 mimalloc = ["dep:mimalloc"]
 # Hardware backends, the transpiler and SABRE routing. These are experimental:
 # their APIs may change in any release and they are outside the 1.0 promise.
@@ -33,12 +33,7 @@ experimental-backend = ["dep:ferriq-backend"]
 
 [dev-dependencies]
 approx.workspace = true
-criterion.workspace = true
 
 [[test]]
 name = "comprehensive_e2e"
 required-features = ["experimental-backend"]
-
-[[bench]]
-name = "end_to_end"
-harness = false

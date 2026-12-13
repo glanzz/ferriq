@@ -28,18 +28,18 @@ implemented.
 
 ## Benchmarks
 
-Every number below comes from a cross-validated suite: Ferriq's output is checked against Qiskit (to 1e-12), qsim (to 5e-6), and qulacs (to 1e-12) on identical circuits before any timing is trusted. Full methodology, all 20 workloads, and the one documented loss are in [BENCHMARKS.md](BENCHMARKS.md); `./benchmarks/run.sh` reproduces it.
+Every number below comes from a cross-validated suite: Ferriq's output is checked against Qiskit (to 1e-12), qsim (to 5e-6), and qulacs (to 1e-12) on identical circuits before any timing is trusted. Full methodology, all 20 workloads, and the one documented loss are in the [ferriq-benchmarks](https://github.com/glanzz/ferriq-benchmarks) repository, which reproduces every number with one command.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="benchmarks/results-dark.svg">
-  <img alt="Ferriq vs Qiskit vs qsim vs qulacs benchmark results: median time per full energy evaluation / 1024-shot sampling run, log scale. Ferriq leads on 10 of these 12 workloads; qsim is faster for 16-qubit VQE and QAOA (see BENCHMARKS.md)." src="benchmarks/results-dark.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/source/_static/benchmarks/results-dark.svg">
+  <img alt="Ferriq vs Qiskit vs qsim vs qulacs benchmark results: median time per full energy evaluation / 1024-shot sampling run, log scale. Ferriq leads on 10 of these 12 workloads; qsim is faster for 16-qubit VQE and QAOA (see the ferriq-benchmarks repository)." src="docs/source/_static/benchmarks/results-dark.svg">
 </picture>
 
 *4-16 qubits, VQE / QAOA / GHZ sampling. Ferriq beats Qiskit Aer on 19 of 20 workloads in the full suite (1.5-72.6x) and exact Statevector on all 20 (2.7-2534x). The strongest competitor found is [qulacs](https://github.com/qulacs/qulacs); Ferriq still leads it on every covered workload, by 1.0-1.9x.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="benchmarks/results-scaling-dark.svg">
-  <img alt="Ferriq vs Aer vs qulacs scaling from 20 to 30 qubits, log scale. Ferriq leads through 28 qubits; all three simulators hit a hard wall at 30 qubits (16 GiB state vs. 15 GiB RAM), shown as a dashed 'rejected / not attempted' marker rather than a bar." src="benchmarks/results-scaling-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/source/_static/benchmarks/results-scaling-dark.svg">
+  <img alt="Ferriq vs Aer vs qulacs scaling from 20 to 30 qubits, log scale. Ferriq leads through 28 qubits; all three simulators hit a hard wall at 30 qubits (16 GiB state vs. 15 GiB RAM), shown as a dashed 'rejected / not attempted' marker rather than a bar." src="docs/source/_static/benchmarks/results-scaling-light.svg">
 </picture>
 
 *Same machine, pushed to the edge: 20-30 qubits. Ferriq still leads at 28 qubits (4 GiB state), and every simulator hits the same wall at 30: a dense statevector needs 16 GiB, more than the 15 GiB box has. That's physics, not a bug: Ferriq fails cleanly with a clear error instead of aborting.*
@@ -122,13 +122,13 @@ optimizers and gradient methods (`vqe_h2_molecule`, `qaoa_maxcut`, ...).
 
 ## Why Ferriq
 
-- **Measured, not claimed, performance**: see Benchmarks above; every number is reproducible with `./benchmarks/run.sh`.
+- **Measured, not claimed, performance**: see Benchmarks above; every number is reproducible from the [ferriq-benchmarks](https://github.com/glanzz/ferriq-benchmarks) repository.
 - **Type-safe by construction**: the const-generic `CircuitBuilder<N>` catches an out-of-range qubit at the call site, not at runtime:
   ```rust
   let mut builder = ferriq::prelude::CircuitBuilder::<4>::new();
   builder.qubit(5).unwrap_err(); // qubit 5 doesn't exist, caught immediately
   ```
-- **Memory-aware, not just memory-efficient**: a hybrid sparse/dense state representation, and `Simulator::run` derives its qubit cap from actual available memory (`16 x 2^n` bytes per state), refusing an oversized circuit cleanly instead of aborting. Measured cap: 29 qubits on 15 GiB of RAM (see BENCHMARKS.md).
+- **Memory-aware, not just memory-efficient**: a hybrid sparse/dense state representation, and `Simulator::run` derives its qubit cap from actual available memory (`16 x 2^n` bytes per state), refusing an oversized circuit cleanly instead of aborting. Measured cap: 29 qubits on 15 GiB of RAM (see the ferriq-benchmarks repository).
 - **Built-in gradients**: automatic gradient computation for VQE/QAOA-style variational algorithms.
 - **Compile-time gate matrix caching**: common rotation angles resolve in 0-5ns instead of computing a matrix at runtime; see [`ferriq-gates/COMPILE_TIME_CACHING.md`](ferriq-gates/COMPILE_TIME_CACHING.md) for the full design and its accuracy guarantee (cache hits are exact-match only, to 1e-12; never approximated).
 
@@ -176,11 +176,8 @@ cargo build --workspace --exclude ferriq-py
 # Run tests
 cargo test --workspace --exclude ferriq-py
 
-# Run benchmarks
+# Run the Rust micro-benchmarks (the Qiskit/qsim/qulacs comparison lives in ferriq-benchmarks)
 cargo bench
-
-# Reproduce the full cross-validated Ferriq vs Qiskit/qsim/qulacs comparison (see BENCHMARKS.md)
-./benchmarks/run.sh
 
 # Format code
 cargo fmt
