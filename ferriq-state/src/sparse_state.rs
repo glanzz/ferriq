@@ -32,6 +32,13 @@ pub type AHashMap = std::collections::HashMap<u64, Complex64, foldhash::fast::Ra
 /// When density exceeds this, conversion to dense representation is triggered
 const DEFAULT_DENSITY_THRESHOLD: f32 = 0.1;
 
+/// Gate application drops an amplitude whose squared magnitude is at or
+/// below this, which is |amplitude| <= 1e-15. That clears rounding residue
+/// such as the |1> term left by H followed by H, while every amplitude a
+/// circuit really produces is kept, so results stay exact to double
+/// precision.
+const PRUNE_NORM_SQR: f64 = 1e-30;
+
 /// Sparse quantum state representation using AHashMap
 ///
 /// Stores non-zero amplitudes indexed by basis state (as u64).
@@ -376,12 +383,12 @@ impl SparseState {
                 let contribution_0 = gate_matrix[0] * amp; // m00: |0⟩ ← |0⟩
                 let contribution_1 = gate_matrix[2] * amp; // m10: |1⟩ ← |0⟩
 
-                if contribution_0.norm_sqr() > 1e-14 {
+                if contribution_0.norm_sqr() > PRUNE_NORM_SQR {
                     *new_amplitudes
                         .entry(basis_idx)
                         .or_insert(Complex64::new(0.0, 0.0)) += contribution_0;
                 }
-                if contribution_1.norm_sqr() > 1e-14 {
+                if contribution_1.norm_sqr() > PRUNE_NORM_SQR {
                     *new_amplitudes
                         .entry(basis_idx | qubit_mask)
                         .or_insert(Complex64::new(0.0, 0.0)) += contribution_1;
@@ -391,12 +398,12 @@ impl SparseState {
                 let contribution_0 = gate_matrix[1] * amp; // m01: |0⟩ ← |1⟩
                 let contribution_1 = gate_matrix[3] * amp; // m11: |1⟩ ← |1⟩
 
-                if contribution_0.norm_sqr() > 1e-14 {
+                if contribution_0.norm_sqr() > PRUNE_NORM_SQR {
                     *new_amplitudes
                         .entry(basis_idx & !qubit_mask)
                         .or_insert(Complex64::new(0.0, 0.0)) += contribution_0;
                 }
-                if contribution_1.norm_sqr() > 1e-14 {
+                if contribution_1.norm_sqr() > PRUNE_NORM_SQR {
                     *new_amplitudes
                         .entry(basis_idx)
                         .or_insert(Complex64::new(0.0, 0.0)) += contribution_1;
@@ -405,7 +412,7 @@ impl SparseState {
         }
 
         // Remove near-zero entries
-        new_amplitudes.retain(|_, amp| amp.norm_sqr() > 1e-14);
+        new_amplitudes.retain(|_, amp| amp.norm_sqr() > PRUNE_NORM_SQR);
         self.amplitudes = new_amplitudes;
         self.update_density();
 
@@ -465,7 +472,7 @@ impl SparseState {
                 let matrix_idx = (out_state * 4 + input_state) as usize;
                 let contribution = gate_matrix[matrix_idx] * amp;
 
-                if contribution.norm_sqr() > 1e-14 {
+                if contribution.norm_sqr() > PRUNE_NORM_SQR {
                     let mut new_basis_idx = basis_idx;
 
                     // Update qubit0
@@ -490,7 +497,7 @@ impl SparseState {
         }
 
         // Remove near-zero entries
-        new_amplitudes.retain(|_, amp| amp.norm_sqr() > 1e-14);
+        new_amplitudes.retain(|_, amp| amp.norm_sqr() > PRUNE_NORM_SQR);
         self.amplitudes = new_amplitudes;
         self.update_density();
 
@@ -1287,5 +1294,62 @@ mod tests {
         assert!((amp1.norm_sqr() - 0.5).abs() < 1e-6);
         assert!(amp0.re > 0.0);
         assert!(amp1.re < 0.0);
+    }
+
+    #[test]
+    fn test_small_amplitudes_survive_gates() {
+        // RY(2e-8)|0> has a |1> amplitude of 1e-8. It used to be dropped
+        // because its square was below the old 1e-14 cut.
+        let theta = 2e-8_f64;
+        let (c, s) = ((theta / 2.0).cos(), (theta / 2.0).sin());
+        let ry = [
+            Complex64::new(c, 0.0),
+            Complex64::new(-s, 0.0),
+            Complex64::new(s, 0.0),
+            Complex64::new(c, 0.0),
+        ];
+        let mut state = SparseState::new(1).unwrap();
+        state.apply_single_qubit_gate(&ry, 0).unwrap();
+        assert_eq!(state.num_amplitudes(), 2);
+        assert!((state.get_amplitude(1).re - s).abs() < 1e-22);
+
+        // The same through the two-qubit path: identity on qubit 1, RY on 0.
+        let z = Complex64::new(0.0, 0.0);
+        let mut ry_on_low = [z; 16];
+        // Row-major 4x4 with qubit0 as the high bit of the index.
+        for (row, col, v) in [
+            (0, 0, ry[0]),
+            (0, 2, ry[1]),
+            (2, 0, ry[2]),
+            (2, 2, ry[3]),
+            (1, 1, ry[0]),
+            (1, 3, ry[1]),
+            (3, 1, ry[2]),
+            (3, 3, ry[3]),
+        ] {
+            ry_on_low[row * 4 + col] = v;
+        }
+        let mut two = SparseState::new(2).unwrap();
+        two.apply_two_qubit_gate(&ry_on_low, 0, 1).unwrap();
+        assert_eq!(two.num_amplitudes(), 2);
+        assert!((two.get_amplitude(1).re - s).abs() < 1e-22);
+    }
+
+    #[test]
+    fn test_rounding_residue_is_still_pruned() {
+        // H then H returns |0>. The |1> term cancels to rounding residue,
+        // which should not be kept as a stored amplitude.
+        let h = std::f64::consts::FRAC_1_SQRT_2;
+        let hadamard = [
+            Complex64::new(h, 0.0),
+            Complex64::new(h, 0.0),
+            Complex64::new(h, 0.0),
+            Complex64::new(-h, 0.0),
+        ];
+        let mut state = SparseState::new(1).unwrap();
+        state.apply_single_qubit_gate(&hadamard, 0).unwrap();
+        state.apply_single_qubit_gate(&hadamard, 0).unwrap();
+        assert_eq!(state.num_amplitudes(), 1);
+        assert!((state.get_amplitude(0).re - 1.0).abs() < 1e-15);
     }
 }
