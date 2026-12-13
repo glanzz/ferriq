@@ -1,7 +1,7 @@
 ---
 myst:
   html_meta:
-    description: "Working on the SimQ documentation — building the Sphinx site locally, page conventions, GitHub Pages deployment, and SEO setup."
+    description: "Working on the Ferriq documentation — building the Sphinx site locally, page conventions, GitHub Pages deployment, and SEO setup."
 ---
 
 # Working on the docs

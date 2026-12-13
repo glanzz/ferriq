@@ -1,6 +1,6 @@
 # Configuration file for the Sphinx documentation builder.
 #
-# This builds the project-wide SimQ documentation site (Rust workspace +
+# This builds the project-wide Ferriq documentation site (Rust workspace +
 # Python bindings). It is deployed to GitHub Pages by
 # .github/workflows/docs.yml.
 #
@@ -8,9 +8,9 @@
 
 # -- Project information -----------------------------------------------------
 
-project = "SimQ"
-copyright = "2025, SimQ Contributors"
-author = "SimQ Contributors"
+project = "Ferriq"
+copyright = "2025, Ferriq Contributors"
+author = "Ferriq Contributors"
 release = "0.1.0"
 version = "0.1"
 
@@ -49,8 +49,8 @@ highlight_language = "rust"
 # -- Options for HTML output -------------------------------------------------
 
 html_theme = "furo"
-html_title = "SimQ — High-Performance Quantum Computing SDK"
-html_short_title = "SimQ"
+html_title = "Ferriq — High-Performance Quantum Computing SDK"
+html_short_title = "Ferriq"
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
 html_favicon = "_static/favicon.svg"
@@ -115,7 +115,7 @@ sitemap_excludes = ["search.html", "genindex.html"]
 # -- sphinxext-opengraph (SEO / social cards) --------------------------------
 
 ogp_site_url = "https://glanzz.github.io/simq/"
-ogp_site_name = "SimQ Documentation"
+ogp_site_name = "Ferriq Documentation"
 ogp_description_length = 200
 ogp_type = "website"
 ogp_enable_meta_description = True

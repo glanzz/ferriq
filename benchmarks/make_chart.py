@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render benchmarks/results-{light,dark}.svg from the measured data.
 
-Reads SimQ medians from target/criterion/*/new/estimates.json, Qiskit
+Reads Ferriq medians from target/criterion/*/new/estimates.json, Qiskit
 medians from benchmarks/qiskit_results.json, and (if present) qsim/Cirq
 medians from benchmarks/qsim_results.json and qulacs medians from
 benchmarks/qulacs_results.json, so the committed chart always reflects the
@@ -22,7 +22,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SIZES = [4, 8, 12, 16]
 PANELS = [("vqe_energy", "VQE energy"), ("qaoa_maxcut", "QAOA MaxCut"),
           ("ghz_sampling", "GHZ 1024 shots")]
-SERIES = ["SimQ", "Statevector", "Aer", "Cirq", "qsim", "qulacs"]
+SERIES = ["Ferriq", "Statevector", "Aer", "Cirq", "qsim", "qulacs"]
 
 # Categorical slots (blue, aqua, yellow, purple, red, teal), stepped per
 # surface mode; palette validated with the six-checks script for both modes.
@@ -61,9 +61,9 @@ def load_data():
             est = os.path.join(REPO, "target", "criterion", group, f"{n}q",
                                "new", "estimates.json")
             with open(est) as f:
-                simq_ms = json.load(f)["median"]["point_estimate"] / 1e6
+                ferriq_ms = json.load(f)["median"]["point_estimate"] / 1e6
             key = f"{group}/{n}q"
-            row = [simq_ms,
+            row = [ferriq_ms,
                    q["timings_ms"]["statevector"][key],
                    q["timings_ms"]["aer"][key]]
             if qs is not None:
@@ -105,11 +105,11 @@ def render(mode, data):
              f'viewBox="0 0 {width} {height}" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">')
     s.append(f'<rect width="{width}" height="{height}" fill="{t["surface"]}" rx="8"/>')
     if has_qulacs:
-        title = "SimQ vs Qiskit vs qsim vs qulacs — median time per full evaluation (log scale, lower is better)"
+        title = "Ferriq vs Qiskit vs qsim vs qulacs — median time per full evaluation (log scale, lower is better)"
     elif has_qsim:
-        title = "SimQ vs Qiskit vs qsim — median time per full evaluation (log scale, lower is better)"
+        title = "Ferriq vs Qiskit vs qsim — median time per full evaluation (log scale, lower is better)"
     else:
-        title = "SimQ vs Qiskit — median time per full evaluation (log scale, lower is better)"
+        title = "Ferriq vs Qiskit — median time per full evaluation (log scale, lower is better)"
     s.append(f'<text x="{left_pad}" y="26" fill="{t["text"]}" font-size="15" font-weight="600">'
              f'{title}</text>')
     if has_qulacs:

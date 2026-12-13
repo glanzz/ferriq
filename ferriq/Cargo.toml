@@ -1,0 +1,36 @@
+[package]
+name = "ferriq"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+description = "High-performance quantum computing SDK in Rust"
+
+[dependencies]
+ferriq-core.workspace = true
+ferriq-state.workspace = true
+ferriq-gates.workspace = true
+ferriq-compiler.workspace = true
+ferriq-sim.workspace = true
+ferriq-backend.workspace = true
+rand.workspace = true
+mimalloc = { version = "0.1", optional = true }
+
+[features]
+# Swaps the process global allocator to mimalloc -- see the
+# `#[global_allocator]` note in src/lib.rs for why this is opt-in rather
+# than a default: it's a process-wide choice a library shouldn't impose on
+# downstream binaries that link it. Off by default; benchmarks enable it
+# explicitly to measure the effect (see BENCHMARKS.md).
+mimalloc = ["dep:mimalloc"]
+
+[dev-dependencies]
+approx.workspace = true
+criterion.workspace = true
+
+[[bench]]
+name = "end_to_end"
+harness = false

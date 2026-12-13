@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="980" height="564" viewBox="0 0 980 564" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
 <rect width="980" height="564" fill="#1a1a19" rx="8"/>
-<text x="90" y="24" fill="#ffffff" font-size="15" font-weight="600">SimQ vs Aer vs qulacs — scaling to 30 qubits (log scale, lower is better)</text>
+<text x="90" y="24" fill="#ffffff" font-size="15" font-weight="600">Ferriq vs Aer vs qulacs — scaling to 30 qubits (log scale, lower is better)</text>
 <text x="90" y="42" fill="#c3c2b7" font-size="11">1-layer VQE circuit (H+RY+CNOT-chain+RZ) · Xeon 2.10 GHz, 4 vCPU, 15 GiB · medians of 3 fresh runs</text>
 <rect x="90" y="58" width="10" height="10" rx="2" fill="#3987e5"/>
-<text x="104" y="67" fill="#c3c2b7" font-size="11">SimQ</text>
+<text x="104" y="67" fill="#c3c2b7" font-size="11">Ferriq</text>
 <rect x="158" y="58" width="10" height="10" rx="2" fill="#c98500"/>
 <text x="172" y="67" fill="#c3c2b7" font-size="11">Aer</text>
 <rect x="218" y="58" width="10" height="10" rx="2" fill="#2dd4bf"/>

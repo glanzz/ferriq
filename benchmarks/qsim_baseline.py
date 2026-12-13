@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""qsim (Google) baseline for the SimQ end-to-end benchmark suite.
+"""qsim (Google) baseline for the Ferriq end-to-end benchmark suite.
 
-Implements EXACTLY the same workloads as ``simq::bench_workloads`` and
+Implements EXACTLY the same workloads as ``ferriq::bench_workloads`` and
 ``benchmarks/qiskit_baseline.py`` (see that file's docstring for the circuit
 definitions, and in particular the module-level comments on why QFT's
 cross-check is phase-sensitive (``Re(amplitude)``, not a probability) and
@@ -24,7 +24,7 @@ pure-Python-reference vs. optimized-C++-backend split:
   state vector simulator (the Aer-equivalent optimized backend)
 
 Fairness notes (all favor qsim/cirq, same spirit as the Qiskit baseline):
-* Circuits are built ONCE outside the timed region. The SimQ benchmark
+* Circuits are built ONCE outside the timed region. The Ferriq benchmark
   rebuilds and re-optimizes its circuit inside every timed iteration.
 * Expectation values use ``simulate_expectation_values`` - a single call
   that returns the energy with no state-vector round-trip through Python,
@@ -47,10 +47,10 @@ VQE_LAYERS = 3
 QAOA_GAMMA = [0.8, 0.4]
 QAOA_BETA = [0.7, 0.35]
 GHZ_SHOTS = 1024
-NUM_INSTANCES = 5  # keep in sync with simq::bench_workloads::NUM_INSTANCES
+NUM_INSTANCES = 5  # keep in sync with ferriq::bench_workloads::NUM_INSTANCES
 MULTI_INSTANCE_SIZE = 8
-RCS_LAYERS = 8  # keep in sync with simq::bench_workloads::RCS_LAYERS
-QFT_INPUT_K = 1  # keep in sync with simq::bench_workloads::QFT_INPUT_K
+RCS_LAYERS = 8  # keep in sync with ferriq::bench_workloads::RCS_LAYERS
+QFT_INPUT_K = 1  # keep in sync with ferriq::bench_workloads::QFT_INPUT_K
 
 
 def vqe_theta(layer, qubit, n):
@@ -129,7 +129,7 @@ def ghz_circuit(n):
 
 
 def qft_circuit(n, k):
-    """Textbook QFT -- see simq::bench_workloads::qft_circuit and
+    """Textbook QFT -- see ferriq::bench_workloads::qft_circuit and
     qiskit_baseline.qft_circuit's comments on the target-processing order
     (high-to-low) this depends on for correctness."""
     qs = cirq.LineQubit.range(n)
@@ -143,7 +143,7 @@ def qft_circuit(n, k):
             theta = math.pi / (1 << (i - j))
             # CZPowGate(exponent=t) applies phase exp(i*pi*t) to |11>, so
             # t = theta/pi gives exactly exp(i*theta) -- the same
-            # diag(1,1,1,e^{i*theta}) convention as simq's CPhase/Qiskit's cp.
+            # diag(1,1,1,e^{i*theta}) convention as ferriq's CPhase/Qiskit's cp.
             ops.append(cirq.CZPowGate(exponent=theta / math.pi)(qs[j], qs[i]))
     for i in range(n // 2):
         ops.append(cirq.SWAP(qs[i], qs[n - 1 - i]))
@@ -159,7 +159,7 @@ def rcs_angle(layer, qubit, n):
 
 
 def random_circuit(n):
-    """See simq::bench_workloads's module docs on random circuit sampling."""
+    """See ferriq::bench_workloads's module docs on random circuit sampling."""
     qs = cirq.LineQubit.range(n)
     ops = []
     for layer in range(RCS_LAYERS):
@@ -189,7 +189,7 @@ def random_circuit(n):
 def lsb_order(qs):
     """Cirq's default `qubit_order` is big-endian (the first-declared qubit
     is the state vector's MOST significant bit) -- the opposite of
-    simq/Qiskit's little-endian convention (qubit 0 = LSB) this suite's
+    ferriq/Qiskit's little-endian convention (qubit 0 = LSB) this suite's
     circuits are all defined against. Passing `qubit_order=lsb_order(qs)`
     to `simulate`/`simulate_expectation_values` makes Cirq's output vector
     use the same bit-to-index mapping as the Rust and Qiskit mirrors.

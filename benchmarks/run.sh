@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# One-command reproduction of the cross-validated SimQ vs Qiskit/qsim/qulacs benchmarks.
+# One-command reproduction of the cross-validated Ferriq vs Qiskit/qsim/qulacs benchmarks.
 #
 # Requires: Rust toolchain, Python 3 with
 #   `pip install qiskit qiskit-aer cirq qsimcirq qulacs`.
 # The qsim and qulacs legs are optional (see below); everything else still
 # runs without them.
 #
-# 1. Times SimQ workloads with criterion
+# 1. Times Ferriq workloads with criterion
 # 2. Times the identical workloads in Qiskit (Statevector + Aer)
 # 3. Times the identical workloads in Cirq/qsim (Google), if qsimcirq is installed
 # 4. Times the identical workloads in qulacs, if it is installed
@@ -16,8 +16,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-echo "[1/5] SimQ benchmarks (criterion)"
-cargo bench -p simq --bench end_to_end
+echo "[1/5] Ferriq benchmarks (criterion)"
+cargo bench -p ferriq --bench end_to_end
 
 echo "[2/5] Qiskit baseline"
 python3 benchmarks/qiskit_baseline.py

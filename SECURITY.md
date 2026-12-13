@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-SimQ is pre-1.0. Security fixes land on the `main` branch.
+Ferriq is pre-1.0. Security fixes land on the `main` branch.
 
 ## Reporting a vulnerability
 

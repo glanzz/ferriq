@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""qulacs baseline for the SimQ end-to-end benchmark suite.
+"""qulacs baseline for the Ferriq end-to-end benchmark suite.
 
-Implements EXACTLY the same workloads as ``simq::bench_workloads`` and
+Implements EXACTLY the same workloads as ``ferriq::bench_workloads`` and
 ``benchmarks/qiskit_baseline.py`` (see that file's docstring for the circuit
 definitions):
 
@@ -16,7 +16,7 @@ Cirq has cirq.Simulator vs. qsim) so only one timing column is produced.
 **Sign-convention gotcha (verified empirically, not from memory):** qulacs's
 ``add_RX_gate``/``add_RY_gate``/``add_RZ_gate`` implement
 ``exp(+i*theta/2*P)``, the opposite sign from Qiskit/Cirq's
-``exp(-i*theta/2*P)`` convention that ``simq``, ``qiskit_baseline.py`` and
+``exp(-i*theta/2*P)`` convention that ``ferriq``, ``qiskit_baseline.py`` and
 ``qsim_baseline.py`` all use. Confirmed by comparing single-qubit output
 states directly (e.g. qulacs's ``RY(theta)`` on |0> gives
 ``[cos(th/2), -sin(th/2)]``, not ``[cos(th/2), +sin(th/2)]``). Every angle

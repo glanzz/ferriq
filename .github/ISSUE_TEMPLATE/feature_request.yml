@@ -12,7 +12,7 @@ body:
   - type: textarea
     id: proposal
     attributes:
-      label: What would you like SimQ to do?
+      label: What would you like Ferriq to do?
     validations:
       required: true
   - type: textarea

@@ -4,9 +4,9 @@ scaling probe data (benchmarks/scaling_results.json).
 
 This is a separate chart from make_chart.py's 4-16 qubit workload panels:
 different circuit (1-layer VQE-style, not the three cross-validated
-workloads), different backends (SimQ/Aer/qulacs only, no qsim/Cirq scaling
+workloads), different backends (Ferriq/Aer/qulacs only, no qsim/Cirq scaling
 probe exists yet), and a genuinely unplottable 30-qubit row for all three
-simulators (SimQ/Aer reject it outright, qulacs was never attempted) --
+simulators (Ferriq/Aer reject it outright, qulacs was never attempted) --
 handled here as an explicit "wall" marker instead of a bar, rather than
 omitting 30q or (worse) silently plotting it as zero/missing.
 
@@ -21,7 +21,7 @@ import math
 import os
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SERIES = ["SimQ", "Aer", "qulacs"]
+SERIES = ["Ferriq", "Aer", "qulacs"]
 # Same color slots as make_chart.py's SERIES list (index 0/2/5: blue/yellow/teal)
 # so the same simulator reads as the same color across both charts.
 THEMES = {
@@ -42,7 +42,7 @@ LOG_MIN, LOG_MAX = 10.0, 30000.0  # ms
 # Short chart labels for the 30q wall -- full reasons live in
 # scaling_results.json's "failure_30q" and in BENCHMARKS.md's prose.
 SHORT_REASON = {
-    "simq": 'rejected: "max supported is 29"',
+    "ferriq": 'rejected: "max supported is 29"',
     "aer": 'rejected: "maximum (29)"',
     "qulacs": "not attempted (OOM risk)",
 }
@@ -66,7 +66,7 @@ def fmt(ms):
 def render(mode, data):
     t = THEMES[mode]
     qubits = data["qubits"]
-    cols = [data["simq_ms"], data["aer_ms"], data["qulacs_ms"]]
+    cols = [data["ferriq_ms"], data["aer_ms"], data["qulacs_ms"]]
     n_series = len(SERIES)
 
     bar_h, bar_gap, group_gap = 16, 4, 20
@@ -86,7 +86,7 @@ def render(mode, data):
               f'viewBox="0 0 {width} {height}" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">')
     s.append(f'<rect width="{width}" height="{height}" fill="{t["surface"]}" rx="8"/>')
     s.append(f'<text x="{left_pad}" y="24" fill="{t["text"]}" font-size="15" font-weight="600">'
-              f'SimQ vs Aer vs qulacs — scaling to 30 qubits (log scale, lower is better)</text>')
+              f'Ferriq vs Aer vs qulacs — scaling to 30 qubits (log scale, lower is better)</text>')
     s.append(f'<text x="{left_pad}" y="42" fill="{t["muted"]}" font-size="11">'
               f'1-layer VQE circuit (H+RY+CNOT-chain+RZ) · Xeon 2.10 GHz, 4 vCPU, 15 GiB · '
               f'medians of 3 fresh runs</text>')

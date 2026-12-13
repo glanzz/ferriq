@@ -1,13 +1,13 @@
-# SimQ vs Qiskit vs qsim vs qulacs — cross-validated benchmarks
+# Ferriq vs Qiskit vs qsim vs qulacs — cross-validated benchmarks
 
 Every number in this document was produced on one machine, in one sitting, by
 `./benchmarks/run.sh`, and the comparison tables are only printed after an
 automatic cross-validation proves the suites simulate **identical circuits**.
 The original 12 base observable values (VQE energies, QAOA cut values, GHZ
-probabilities at 4/8/12/16 qubits) must agree to **1e-12** between SimQ and
-Qiskit's exact `Statevector`, to **5e-6** between SimQ and qsim (Google's
+probabilities at 4/8/12/16 qubits) must agree to **1e-12** between Ferriq and
+Qiskit's exact `Statevector`, to **5e-6** between Ferriq and qsim (Google's
 simulator, whose Python wheel is float32-only — see the qsim fairness notes
-below), and to **1e-12** between SimQ and qulacs, or the harness exits
+below), and to **1e-12** between Ferriq and qulacs, or the harness exits
 without showing timings. A further 18 values (30 total) were added by the
 QFT, random-circuit-sampling, and multi-instance VQE/QAOA workloads (see
 "Closing a benchmark-methodology gap" below) and are checked against Qiskit
@@ -16,17 +16,17 @@ workloads is a tracked gap, not yet wired up (see that section). The
 qsim/Cirq and qulacs legs are each optional (`pip install cirq qsimcirq` /
 `pip install qulacs`); everything else runs without them.
 
-## Results: SimQ vs Qiskit
+## Results: Ferriq vs Qiskit
 
 Machine: Intel Xeon @ 2.10 GHz, 4 vCPUs, 15 GiB RAM (cloud container), Linux.
 Toolchain: rustc 1.94.1 (release profile), Python 3 with Qiskit 2.5.0 /
 qiskit-aer 0.17.2. Cross-validation: worst deviation across the 30 checked
 values (12 base + 8 QFT/random-circuit + 5 VQE-multi-instance, see
 "Closing a benchmark-methodology gap" below) was **1.51e-14** (tolerance
-1e-12). Medians; `ratio` = Qiskit time ÷ SimQ time, so ratio > 1 means SimQ
+1e-12). Medians; `ratio` = Qiskit time ÷ Ferriq time, so ratio > 1 means Ferriq
 is faster.
 
-| Workload | SimQ (ms) | Statevector (ms) | ratio | Aer (ms) | ratio |
+| Workload | Ferriq (ms) | Statevector (ms) | ratio | Aer (ms) | ratio |
 |----------|----------:|------------------:|------:|---------:|------:|
 | vqe_energy/4q       |  0.035 |   1.960 |   56.2× |  1.377 |  39.5× |
 | vqe_energy/8q       |  0.082 |   3.635 |   44.3× |  2.064 |  25.2× |
@@ -49,24 +49,24 @@ is faster.
 | random_circuit/12q  |  0.528 |   8.203 |   15.5× |  4.928 |   9.3× |
 | random_circuit/16q  |  7.258 |  76.723 |   10.6× | 15.170 |   2.1× |
 
-**SimQ is faster on 19 of 20 workloads against Aer** (1.5–72.6×) **and all 20
+**Ferriq is faster on 19 of 20 workloads against Aer** (1.5–72.6×) **and all 20
 against exact Statevector** (2.7–2533.8×). The one Aer loss —
 `qft_probe/16q` at 1/1.7× — is the direct, structural consequence of this
 codebase's gate-fusion pass being local and width-bounded against QFT's
 long-range controlled-phase gates; see "Closing a benchmark-methodology gap"
-below for the full analysis. Before the issue #76 fixes (see below) SimQ
+below for the full analysis. Before the issue #76 fixes (see below) Ferriq
 *lost* the original 16-qubit rows by 22–30×; the same suite produced both
 sets of numbers, so the turnaround is measured, not asserted.
 
-## Results: SimQ vs qsim (Google)
+## Results: Ferriq vs qsim (Google)
 
 Same machine and circuits as above. Toolchain: Python 3 with `cirq` 1.7.0 /
 `qsimcirq` 0.22.0. Cross-validation: worst deviation across the 30 checked
 values was **2.29e-06** (tolerance 5e-6, loosened from Qiskit's 1e-12
 because qsim's Python wheel carries no fp64 option — see Fairness notes).
-Medians; `ratio` = qsim/Cirq time ÷ SimQ time.
+Medians; `ratio` = qsim/Cirq time ÷ Ferriq time.
 
-| Workload | SimQ (ms) | Cirq (ms) | ratio | qsim (ms) | ratio |
+| Workload | Ferriq (ms) | Cirq (ms) | ratio | qsim (ms) | ratio |
 |----------|----------:|----------:|------:|----------:|------:|
 | vqe_energy/4q       |  0.035 |  3.194 |   91.6× | 0.810 |   23.2× |
 | vqe_energy/8q       |  0.082 |  6.240 |   76.1× | 1.555 |   19.0× |
@@ -89,7 +89,7 @@ Medians; `ratio` = qsim/Cirq time ÷ SimQ time.
 | random_circuit/12q  |  0.528 |  9.593 |   18.2× | 2.405 |    4.6× |
 | **random_circuit/16q** | **7.258** | 31.274 |  4.3× | 4.702 | **1/1.5×** |
 
-**SimQ is faster on 18 of 20 workloads against Cirq's pure-Python reference
+**Ferriq is faster on 18 of 20 workloads against Cirq's pure-Python reference
 simulator** (1.7–128.9×; the two losses are both `qft_probe`, discussed
 below) **and on 16 of 20 against qsim's optimized AVX/SSE C++ core**. The
 four qsim losses are all at 16 qubits: `vqe_energy` (1/1.7×), `qaoa_maxcut`
@@ -99,21 +99,21 @@ backends everywhere it's measured; see "Closing a benchmark-methodology gap"
 for why `random_circuit`'s loss specifically revises this document's earlier
 (machine-dependent) claim that it "wins comfortably at every size."
 
-## Results: SimQ vs qulacs
+## Results: Ferriq vs qulacs
 
 Same machine and circuits as above. Toolchain: Python 3 with `qulacs` 0.6.13
 (a single execution path — unlike Qiskit/Cirq, qulacs does not ship a
 separate pure-Python reference simulator alongside its optimized core, so
 there is one timing column here, not two). Cross-validation: worst deviation
 across the 12 base values was **8.44e-15** (tolerance 1e-12 — qulacs, like
-SimQ and Qiskit, is a float64 core, so it gets the tight tolerance, not
+Ferriq and Qiskit, is a float64 core, so it gets the tight tolerance, not
 qsim's loosened one); `qulacs_baseline.py` does not yet cover
 `qft_probe`/`random_circuit`/the multi-instance workloads (18 of the 30
 values checked against Qiskit/qsim), so those are not cross-validated or
 timed against qulacs below — a tracked gap, not an oversight (see Honest
-limitations). Medians; `ratio` = qulacs time ÷ SimQ time.
+limitations). Medians; `ratio` = qulacs time ÷ Ferriq time.
 
-| Workload | SimQ (ms) | qulacs (ms) | ratio |
+| Workload | Ferriq (ms) | qulacs (ms) | ratio |
 |----------|----------:|------------:|------:|
 | vqe_energy/4q    | 0.035 |  0.053 |    1.5× |
 | vqe_energy/8q    | 0.082 |  0.089 |    1.1× |
@@ -128,16 +128,16 @@ limitations). Medians; `ratio` = qulacs time ÷ SimQ time.
 | ghz_sampling/12q | 0.049 |  0.093 |    1.9× |
 | ghz_sampling/16q | 0.258 |  0.302 |    1.2× |
 
-**SimQ is faster on all 12 covered workloads against qulacs**, the strongest
+**Ferriq is faster on all 12 covered workloads against qulacs**, the strongest
 of the three published competitors on the base suite — where Aer/Cirq/qsim
-lose 19/18/16 of 20 workloads, qulacs stays within roughly 1.0–1.9× of SimQ
+lose 19/18/16 of 20 workloads, qulacs stays within roughly 1.0–1.9× of Ferriq
 everywhere covered, with `qaoa_maxcut/16q` essentially a dead heat (1.0×).
 That "all 12" is a recent result, not a given: qulacs *won*
 `ghz_sampling/16q` (0.462 ms vs 0.790 ms, 1.7× ahead) the first time this
 table was measured. Chasing that one loss down — at the suggestion that
 memory allocation was the likely culprit — found and fixed a real O(2^n)
-inefficiency in SimQ's own sampling path (see the next section), closing
-today's `ghz_sampling/16q` gap to 1.2× in SimQ's favor. This is the most
+inefficiency in Ferriq's own sampling path (see the next section), closing
+today's `ghz_sampling/16q` gap to 1.2× in Ferriq's favor. This is the most
 instructive result in this document, not the embarrassing one: a competitor
 benchmark exposed a genuine defect that pure unit testing hadn't caught, and
 fixing it was a net win for every sampling-heavy workload at every qubit
@@ -145,7 +145,7 @@ count, not just this one row.
 
 A genuine surprise found while wiring qulacs up, not something assumed from
 its docs: **qulacs's `add_RX_gate`/`add_RY_gate`/`add_RZ_gate` use the
-opposite sign convention from Qiskit/Cirq/simq** — `exp(+i·θ/2·P)` instead of
+opposite sign convention from Qiskit/Cirq/ferriq** — `exp(+i·θ/2·P)` instead of
 the near-universal `exp(-i·θ/2·P)`. Verified empirically (see
 `benchmarks/qulacs_baseline.py`'s docstring): `qulacs.gate.RY(θ)` applied to
 `|0⟩` produces `[cos(θ/2), −sin(θ/2)]`, the negated-angle result, not
@@ -165,8 +165,8 @@ So a 0.790 ms result for `ghz_sampling/16q` (vs. several milliseconds for
 was itself a clue that almost all of that time had to be going somewhere
 other than gate application.
 
-Profiling `simq-state`'s `ComputationalBasis::sample` (the function
-`ghz_sample` in `simq/src/bench_workloads.rs` calls to draw the 1024 shots)
+Profiling `ferriq-state`'s `ComputationalBasis::sample` (the function
+`ghz_sample` in `ferriq/src/bench_workloads.rs` calls to draw the 1024 shots)
 confirmed it: computing the probability vector
 (`DenseState::get_all_probabilities`, already SIMD-optimized) took **37 µs**,
 but the full `sample()` call — the same computation plus building an alias
@@ -181,7 +181,7 @@ built via inherently sequential, non-vectorizable stack popping/pushing —
 vector, not with the number of shots or the number of outcomes that could
 ever actually be sampled.
 
-**The fix** (`simq-state/src/measurement.rs`): compact the probability
+**The fix** (`ferriq-state/src/measurement.rs`): compact the probability
 vector to its actual support — every basis index with probability above the
 crate's existing 1e-14 negligible-amplitude cutoff (the same convention
 `dense_state.rs`/`sparse_state.rs` already use elsewhere) — in one linear
@@ -204,7 +204,7 @@ on this same machine, unaffected by cross-run noise — and the full
 `ghz_sampling/16q` benchmark dropped from 0.790 ms to a range of
 **0.258–0.302 ms** across the sessions this document draws from (still 2.6–3×
 faster than the pre-fix number). `vqe_energy` and `qaoa_maxcut` never call
-this sampling path, so they're unaffected. All 378 `simq-state` unit/e2e
+this sampling path, so they're unaffected. All 378 `ferriq-state` unit/e2e
 tests pass unchanged; the fix only changes *which* entries `AliasTable` is
 built from, not the sampling distribution itself, and the existing test that
 samples a 2-of-4 support state (`test_batch_sampling`) covers exactly this
@@ -219,7 +219,7 @@ pattern that repeats every layer** (a linear chain for VQE, a ring for QAOA,
 a chain for GHZ), and each is timed against **one fixed, hand-picked,
 deterministic circuit instance** per qubit count. Neither property is unique
 to this project's methodology — but a locality-exploiting compiler
-optimization was added to SimQ's fusion pass in this repo (see "Issue #76
+optimization was added to Ferriq's fusion pass in this repo (see "Issue #76
 follow-up" below: gate fusion collapses adjacent local gates into
 width-bounded blocks), which means a benchmark suite containing *only*
 local, fixed-pattern circuits risks making that specific optimization look
@@ -252,7 +252,7 @@ into the "Results" tables above (rows are labeled `qft_probe`,
   compiled, produced a normalized state, and passed a looser
   bounds-only test, while silently applying *no net phase at all* (the
   ordering issue is documented at length as a code comment on
-  `qft_circuit` in `simq/src/bench_workloads.rs`, since it is exactly the
+  `qft_circuit` in `ferriq/src/bench_workloads.rs`, since it is exactly the
   kind of mistake that looks correct without a value-level check).
 - **`random_circuit`** — 8 alternating layers of single-qubit gates (type
   chosen deterministically per (layer, qubit) from {H, S, T, SX, RY}) and
@@ -273,9 +273,9 @@ into the "Results" tables above (rows are labeled `qft_probe`,
   cross-checked value.
 
 **The honest finding this exercise was for: `qft_probe/16q` is a loss for
-SimQ against every backend** — 1/1.7× vs Aer, 1/2.1× vs Cirq, 1/5.0× vs
+Ferriq against every backend** — 1/1.7× vs Aer, 1/2.1× vs Cirq, 1/5.0× vs
 qsim (only exact-statevector references, which do no fusion/optimization of
-their own, still lose to SimQ: 2.7× vs Statevector). This is not noise or a
+their own, still lose to Ferriq: 2.7× vs Statevector). This is not noise or a
 machine artifact: it is the direct, structural consequence of this
 project's own fusion work being width-bounded and *local* — QFT's
 controlled-phase gates connect qubits up to 15 apart at n=16, far outside
@@ -302,8 +302,8 @@ this isn't a locality story — it looks instead like qsim's C++ core simply
 being the strongest backend measured at 16 qubits across multiple workload
 shapes on this specific machine, a finding the Apple Silicon run's
 otherwise-clean sweep didn't surface. **The corrected, honest picture:**
-`random_circuit` generalizes SimQ's advantage over Aer/Cirq/Statevector
-cleanly; it does not generalize SimQ's advantage over qsim at 16 qubits,
+`random_circuit` generalizes Ferriq's advantage over Aer/Cirq/Statevector
+cleanly; it does not generalize Ferriq's advantage over qsim at 16 qubits,
 and neither did this document's original claim that it did — that was a
 measurement artifact of using a different machine, now fixed by remeasuring
 on the reference box this document's other numbers all come from.
@@ -319,22 +319,22 @@ to use.
 Same machine, same cross-validation run as the main tables above (30
 checked values total; see their headers for the worst-deviation numbers).
 Each row times the **whole 5-instance batch** as one unit, not one instance
-— see `simq::bench_workloads::NUM_INSTANCES` docs.
+— see `ferriq::bench_workloads::NUM_INSTANCES` docs.
 
-| Workload (5 instances) | SimQ (ms) | Statevector | ratio | Aer | ratio | Cirq | ratio | qsim | ratio |
+| Workload (5 instances) | Ferriq (ms) | Statevector | ratio | Aer | ratio | Cirq | ratio | qsim | ratio |
 |----------|----------:|------------:|------:|----:|------:|-----:|------:|-----:|------:|
 | vqe_energy_multi_instance/8q  | 0.415 | 18.059 | 43.5× | 10.096 | 24.3× | 31.461 | 75.9× | 8.400 | 20.3× |
 | qaoa_cost_multi_instance/8q   | 0.290 | 16.660 | 57.4× | 13.011 | 44.8× | 32.189 |111.0× | 8.148 | 28.1× |
 | ghz_sampling_multi_instance/8q| 0.179 |  9.803 | 54.9× |  7.907 | 44.3× | 22.400 |125.4× | 8.543 | 47.8× |
 
-SimQ wins every multi-instance row against every backend, by margins in
+Ferriq wins every multi-instance row against every backend, by margins in
 line with the corresponding single-instance 8q rows above — consistent with
 the reassuring finding above that the single-instance numbers generalize
 across parameter sets.
 
 ## Workloads
 
-Every workload is defined twice — in Rust (`simq/src/bench_workloads.rs`,
+Every workload is defined twice — in Rust (`ferriq/src/bench_workloads.rs`,
 consumed by both the criterion bench and the cross-check binary) and in
 Python (`benchmarks/qiskit_baseline.py` and `benchmarks/qsim_baseline.py`)
 — with deterministic, qubit-asymmetric parameters so any qubit-ordering or
@@ -356,20 +356,20 @@ variational optimizer pays per step.
 
 ## Fairness notes
 
-These all favor Qiskit/qsim/qulacs; SimQ's wins are understated, not overstated:
+These all favor Qiskit/qsim/qulacs; Ferriq's wins are understated, not overstated:
 
-- **SimQ rebuilds and re-optimizes its circuit inside every timed iteration**
+- **Ferriq rebuilds and re-optimizes its circuit inside every timed iteration**
   (its compiler runs at default `O2` in the loop). The Qiskit, Cirq, and
   qulacs circuits are all built once outside the timed region, and the Aer
   circuits are additionally **transpiled once outside the timed region**.
 - Aer energy evaluations use `save_expectation_value`, so a single `run()`
   returns the energy with no statevector round-trip through Python; qulacs's
   `Observable.get_expectation_value` is the same shape (no round-trip).
-- Aer and qulacs both run their own default multithreading; SimQ's defaults
+- Aer and qulacs both run their own default multithreading; Ferriq's defaults
   keep gate kernels single-threaded below 2^18 amplitudes because that is
   faster at these sizes (fork/join overhead exceeds the memory-bound kernel
   work) — these 4–16-qubit workloads are all below that threshold.
-- Timings are medians: criterion's median estimate for SimQ, median of
+- Timings are medians: criterion's median estimate for Ferriq, median of
   50/50/15/5 repetitions (4q/8q/12q/16q) after a warmup for Qiskit, qsim, and
   qulacs.
 - **qsim's Python wheel (`qsimcirq`) ships a single-precision (float32) state
@@ -395,12 +395,12 @@ pip install qiskit qiskit-aer cirq qsimcirq qulacs   # qsim/cirq/qulacs are opti
 The pieces, if you want them separately:
 
 ```bash
-cargo bench -p simq --bench end_to_end          # SimQ timings (criterion)
+cargo bench -p ferriq --bench end_to_end          # Ferriq timings (criterion)
 python3 benchmarks/qiskit_baseline.py           # Qiskit timings + reference values
 python3 benchmarks/qsim_baseline.py             # qsim/Cirq timings + reference values (optional)
 python3 benchmarks/qulacs_baseline.py           # qulacs timings + reference values (optional)
 python3 benchmarks/compare.py                   # cross-check (1e-12 Qiskit/qulacs, 5e-6 qsim), then table
-cargo run --release -p simq --example xcheck_bench  # SimQ observable values as JSON
+cargo run --release -p ferriq --example xcheck_bench  # Ferriq observable values as JSON
 ```
 
 The 18–30q scaling probes in "Where it actually fails" are separate,
@@ -409,7 +409,7 @@ qubit count and the higher sizes need multiple GiB of free RAM) — run
 individual sizes to bound memory, e.g. `... 20 22 24`:
 
 ```bash
-cargo run --release -p simq-sim --example scaling_probe -- 20 22 24 26 28 30
+cargo run --release -p ferriq-sim --example scaling_probe -- 20 22 24 26 28 30
 python3 benchmarks/aer_scaling_probe.py 20 22 24 26 28 30
 python3 benchmarks/qulacs_scaling_probe.py 20 22 24 26 28   # 30q not attempted, see Honest limitations
 ```
@@ -424,7 +424,7 @@ python3 benchmarks/make_scaling_chart.py     # results-scaling-{light,dark}.svg 
 
 ## How the ≥12-qubit gap was closed (issue #76)
 
-The first run of this suite showed SimQ **losing 22–30×** to Aer at 16 qubits
+The first run of this suite showed Ferriq **losing 22–30×** to Aer at 16 qubits
 (~2.5 ms/gate). Profiling traced it to five compounding defects on the gate
 hot path, not to any single kernel:
 
@@ -458,7 +458,7 @@ vector per amplitude per term.
 
 These are the standard optimizations of high-performance statevector
 simulators — cache blocking, coarse-grained threading, gate specialization,
-and gate fusion (SimQ's compiler already provided fusion) — as described for
+and gate fusion (Ferriq's compiler already provided fusion) — as described for
 [qsim/ProjectQ-style fusion and cache blocking](https://arxiv.org/pdf/2604.12256),
 [QuEST](https://arxiv.org/pdf/1802.08032), and
 [NUMA/SIMD-aware kernel design](https://arxiv.org/html/2506.09198v2); Aer
@@ -469,49 +469,49 @@ large circuits.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="benchmarks/results-scaling-dark.svg">
-  <img alt="SimQ vs Aer vs qulacs scaling from 20 to 30 qubits, log scale. SimQ leads through 28 qubits; all three simulators hit a hard wall at 30 qubits (16 GiB state vs. 15 GiB RAM), shown as a dashed 'rejected / not attempted' marker rather than a bar." src="benchmarks/results-scaling-light.svg">
+  <img alt="Ferriq vs Aer vs qulacs scaling from 20 to 30 qubits, log scale. Ferriq leads through 28 qubits; all three simulators hit a hard wall at 30 qubits (16 GiB state vs. 15 GiB RAM), shown as a dashed 'rejected / not attempted' marker rather than a bar." src="benchmarks/results-scaling-light.svg">
 </picture>
 
 We pushed the same 1-layer VQE circuit (H + RY + CNOT-chain + RZ, built by
-`simq-sim/examples/scaling_probe.rs`, and its Python ports
+`ferriq-sim/examples/scaling_probe.rs`, and its Python ports
 `benchmarks/aer_scaling_probe.py` and `benchmarks/qulacs_scaling_probe.py`)
 beyond the published table to find the edges. Same machine as every other
-number in this document (15 GiB RAM, 4 vCPUs, this session); SimQ at default
+number in this document (15 GiB RAM, 4 vCPUs, this session); Ferriq at default
 settings including its optimizer in the timed run, Aer timed on a
 once-transpiled circuit including final statevector retrieval, qulacs timed
 on state creation + `update_quantum_state` (its equivalent of a full run).
 
-**All three columns below — SimQ, Aer, and qulacs — were measured together
+**All three columns below — Ferriq, Aer, and qulacs — were measured together
 in this same sitting, on this same machine**, closing a gap this document
 used to flag explicitly: earlier versions carried the Aer column over from a
 different measurement session on a different instance of the same machine
 class (2.80 GHz vs. this session's 2.10 GHz), because no Aer-side scaling
 probe existed yet. `benchmarks/aer_scaling_probe.py` now exists specifically
 to close that gap. Each value is the median of 3 fresh-process runs (a cold
-first run at 28q was ~2.3× slower than steady state for SimQ, ~1.9× slower
+first run at 28q was ~2.3× slower than steady state for Ferriq, ~1.9× slower
 for qulacs, and unaffected for Aer — see note below the table):
 
-| Qubits | State | SimQ | Aer | qulacs | Verdict (vs Aer) |
+| Qubits | State | Ferriq | Aer | qulacs | Verdict (vs Aer) |
 |-------:|------:|-----:|----:|-------:|---------|
-| 20 | 16 MiB | 17.9 ms | 37.2 ms | 30.3 ms | **SimQ 2.1× faster** |
-| 22 | 64 MiB | 88.3 ms | 170.1 ms | 141.8 ms | **SimQ 1.9× faster** |
-| 24 | 256 MiB | 580.9 ms | 783.5 ms | 855.2 ms | **SimQ 1.35× faster** |
-| 26 | 1 GiB | 2.86 s | 3.16 s | 4.55 s | **SimQ 1.1× faster** |
-| 28 | 4 GiB | 11.85 s | 13.46 s | 19.54 s | **SimQ 1.14× faster** |
+| 20 | 16 MiB | 17.9 ms | 37.2 ms | 30.3 ms | **Ferriq 2.1× faster** |
+| 22 | 64 MiB | 88.3 ms | 170.1 ms | 141.8 ms | **Ferriq 1.9× faster** |
+| 24 | 256 MiB | 580.9 ms | 783.5 ms | 855.2 ms | **Ferriq 1.35× faster** |
+| 26 | 1 GiB | 2.86 s | 3.16 s | 4.55 s | **Ferriq 1.1× faster** |
+| 28 | 4 GiB | 11.85 s | 13.46 s | 19.54 s | **Ferriq 1.14× faster** |
 | 30 | 16 GiB | rejected: "max supported is 29" | rejected: "maximum (29) in the coupling_map" | not attempted (see below) | physics: state > RAM |
 
-So: **SimQ leads at every measured size from 20 through 28 qubits against
+So: **Ferriq leads at every measured size from 20 through 28 qubits against
 both Aer and qulacs**, and 30 remains a hard wall on this box (16 GiB state,
 15 GiB RAM) for both simulators that attempt it. The margin against Aer
 narrows steadily with qubit count (2.1× → 1.14×) rather than staying flat or
 widening — a more modest, and now fully machine-consistent, picture than
 this document's previous carried-over Aer numbers implied (which showed a
-1.55× SimQ win at 28q using an Aer figure from a faster-for-Aer instance).
+1.55× Ferriq win at 28q using an Aer figure from a faster-for-Aer instance).
 Against qulacs the margin is roughly flat at 1.4–2.1× throughout 20–28q — the
 opposite trend from the 4–16q table, where qulacs was the closest
-competitor by far and briefly beat SimQ outright (see "Why qulacs won
+competitor by far and briefly beat Ferriq outright (see "Why qulacs won
 `ghz_sampling/16q`" above). qulacs was **not** run at 30 qubits: unlike
-SimQ/Aer, it has no built-in memory-aware qubit cap and would have simply
+Ferriq/Aer, it has no built-in memory-aware qubit cap and would have simply
 attempted the 16 GiB allocation on a 15 GiB box, risking an OOM kill of the
 whole container rather than a clean error — not worth the risk to confirm a
 result the physics already answers.
@@ -524,11 +524,11 @@ What the probing found (and what got fixed along the way):
   runtime (1.3 s of 2.4 s). The conversion point is now the measured
   hash-vs-dense cost crossover (~1/1024 density), cutting the 26q warm-up
   from ~2.6 s to ~0.6 s.
-- **28-qubit gap (closed by `scaling_30q`).** SimQ's dense kernels match
-  Aer per pass (~0.6 ns/amplitude at 26q), but SimQ used to sweep the state
+- **28-qubit gap (closed by `scaling_30q`).** Ferriq's dense kernels match
+  Aer per pass (~0.6 ns/amplitude at 26q), but Ferriq used to sweep the state
   once per gate (111 passes × 8 GiB of traffic at 28q) while Aer's runtime
   gate fusion collapses circuits into multi-qubit blocks and sweeps far
-  fewer times. `simq-compiler`'s `fusion.rs` now does the same: a greedy,
+  fewer times. `ferriq-compiler`'s `fusion.rs` now does the same: a greedy,
   width-bounded frontier merge (`find_fusion_blocks`) fuses adjacent gates
   spanning up to `max_block_width` qubits (default 3, matching the "2–3-qubit"
   target this doc previously called out) into one composed unitary, cutting
@@ -540,12 +540,12 @@ What the probing found (and what got fixed along the way):
   by a structural circuit fingerprint, so repeated evaluations skip
   re-deriving the same block partition. Net effect: 28q went from 58.6 s
   (measured before this work) to a steady-state 11.85 s (4.9×), enough to
-  flip the 28q verdict from an Aer win to a SimQ win — 1.14× on this
+  flip the 28q verdict from an Aer win to a Ferriq win — 1.14× on this
   session's own fresh Aer measurement, larger still (3.4×) against the
   carried-over Aer figure this document used before `aer_scaling_probe.py`
   existed.
 - **30-qubit failure mode (fixed, unchanged by this update).** A 30q dense
-  state is 16 GiB; with 15 GiB of RAM both simulators must refuse — but SimQ
+  state is 16 GiB; with 15 GiB of RAM both simulators must refuse — but Ferriq
   used to *abort the process* inside an infallible `Vec` allocation (and,
   once the conversion was made fallible, would limp along sparse until the
   hash map itself blew up at ~234M entries). `Simulator::run` now derives the
@@ -561,7 +561,7 @@ What the probing found (and what got fixed along the way):
 
 ## Issue #76 follow-up: deeper gate fusion
 
-`simq-compiler`'s fusion pass previously only fused chains of *single-qubit*
+`ferriq-compiler`'s fusion pass previously only fused chains of *single-qubit*
 gates on one wire — it broke the moment it hit a CNOT/CZ, which is why the
 28q loss above happened at all. It now also does greedy, width-bounded
 multi-qubit block fusion (up to 3 qubits by default), gated so it only ever
@@ -604,8 +604,8 @@ be. Two additional pieces ride on top of the core fusion change:
   was re-run after this change and still passes — worst deviation 3.19e-14
   vs Qiskit's exact `Statevector` (tolerance 1e-12) and 2.94e-06 vs qsim
   (tolerance 5e-6), unchanged from before this work. New unit and
-  integration tests (`simq-compiler`'s `fusion.rs`/`fusion_cache.rs`,
-  `simq-sim`'s `comprehensive_e2e.rs`) additionally check fused-vs-unfused
+  integration tests (`ferriq-compiler`'s `fusion.rs`/`fusion_cache.rs`,
+  `ferriq-sim`'s `comprehensive_e2e.rs`) additionally check fused-vs-unfused
   execution agreement at the dense-kernel level, multiple qubit orderings
   (the bit-position convention between this crate's embedding math and the
   kernels' argument order is the single highest-risk spot in this kind of
@@ -623,14 +623,14 @@ be. Two additional pieces ride on top of the core fusion change:
 - **Reference-machine re-run: since done, in a later session** (see "Where
   it actually fails: 18–30 qubits" above) — this is no longer an open item.
   That run confirmed the 28q flip directly: 58.6 s → 11.85 s steady-state
-  (4.9×), turning an Aer loss into a SimQ win, with SimQ now leading at
+  (4.9×), turning an Aer loss into a Ferriq win, with Ferriq now leading at
   every measured size from 20–28 qubits. A further session closed the last
   remaining gap here too: Aer's own scaling probe (`aer_scaling_probe.py`)
   didn't exist yet at the time of the first reference-machine re-run, so
   that run's Aer column was itself carried over from an even earlier,
   different-instance measurement (2.80 GHz vs. 2.10 GHz) — this is now
   fixed, and the 28q verdict on today's fully same-session numbers is a
-  more modest 1.14× SimQ win, not 1.55×.
+  more modest 1.14× Ferriq win, not 1.55×.
 
 ## Closing the remaining `qft_probe/16q` gap, plus a stabilizer backend
 
@@ -642,7 +642,7 @@ The width-bounded block-fusion path from the previous section only ever
 activated at/above `parallel_threshold_qubits` (18) — so `qft_probe/16q`,
 whose controlled-phase ladder is almost entirely 2-qubit gates, never fused
 anything at all below that line (the legacy path only fuses adjacent
-*single*-qubit chains, and QFT has none). `simq-compiler/src/fusion.rs` now
+*single*-qubit chains, and QFT has none). `ferriq-compiler/src/fusion.rs` now
 also routes a circuit to the block-fusion path below the qubit threshold
 when it is structurally non-local: `long_range_gate_multiplier` and
 `long_range_min_qubits` on `FusionConfig` gate this on the count of 2-qubit
@@ -658,21 +658,21 @@ this document):
 
 | | before | after | vs Aer | vs qsim | vs Cirq |
 |---|---:|---:|---:|---:|---:|
-| `qft_probe/16q` (SimQ, ms) | 25.986 | 15.697 | 1/1.7x → 1/1.0x | 1/5.0x → 1/2.9x | 1/2.1x → 1/1.2x |
+| `qft_probe/16q` (Ferriq, ms) | 25.986 | 15.697 | 1/1.7x → 1/1.0x | 1/5.0x → 1/2.9x | 1/2.1x → 1/1.2x |
 
 A ~1.7x absolute speedup that turns the one documented Aer loss into an
 effective tie, and roughly halves the qsim/Cirq gap. `qft_probe/4q`–`/12q`
 and all of VQE/QAOA/GHZ/random-circuit are unaffected — those shapes are
 either below `long_range_min_qubits` or have too few long-range gates to
 trip the new dispatch, so they take the exact same code path as before
-(verified by `simq-compiler`'s `test_local_chain_circuit_stays_on_legacy_path_at_16q`
+(verified by `ferriq-compiler`'s `test_local_chain_circuit_stays_on_legacy_path_at_16q`
 and the full cross-validation run above, worst deviation still 1.40e-14 vs
 Qiskit / 2.29e-06 vs qsim).
 
 **2. `foldhash` for sparse-state hashing; `mimalloc` as an opt-in allocator.**
-`simq-state`'s sparse amplitude map now hashes with `foldhash` instead of
+`ferriq-state`'s sparse amplitude map now hashes with `foldhash` instead of
 `ahash` (Qiskit 2.5 made the same swap for the same reason: faster mixing
-for integer-keyed maps). `simq` also gained an opt-in `mimalloc` feature —
+for integer-keyed maps). `ferriq` also gained an opt-in `mimalloc` feature —
 opt-in, not default, because a `#[global_allocator]` is a process-wide
 choice a library shouldn't impose on every downstream binary that links it.
 Measured with `--features mimalloc` vs. without, on this machine: most rows
@@ -681,7 +681,7 @@ overhead is proportionally larger), a few were flat or within run-to-run
 noise. Net positive and worth keeping as an opt-in, but not dramatic enough
 to justify forcing it on by default.
 
-**3. New Clifford/stabilizer tableau backend (`simq_sim::stabilizer`).**
+**3. New Clifford/stabilizer tableau backend (`ferriq_sim::stabilizer`).**
 An Aaronson-Gottesman CHP tableau simulator for circuits built entirely from
 Clifford gates (H, X, Y, Z, S, S†, CNOT, CZ, SWAP) — exact, and `O(n^2)`-bit
 state instead of `O(2^n)` amplitudes, so it simulates far past the ~30-qubit
@@ -711,11 +711,11 @@ statevector could represent at all (`2^200` is not a number of amplitudes
 any computer will ever hold), and the tableau backend runs it in under a
 second. Correctness: cross-validated against this crate's own dense-state
 circuit-matrix simulator on random small Clifford circuits (12 seeds x 15
-random gates x 4 qubits x all 16 basis-state probabilities, `simq-sim`'s
+random gates x 4 qubits x all 16 basis-state probabilities, `ferriq-sim`'s
 `matches_statevector_probabilities_on_random_clifford_circuits` test),
 matching to 1e-9 everywhere expected and zero elsewhere.
 
-## Equality-saturation optimization (`simq_compiler::egraph`)
+## Equality-saturation optimization (`ferriq_compiler::egraph`)
 
 `TemplateSubstitution` matches a fixed list of gate-name patterns with one
 greedy, left-to-right, no-backtrack scan: it can rewrite `S,S,S,S` to
@@ -723,7 +723,7 @@ nothing because that exact 4-gate pattern is in its table, but it has no
 way to discover that, say, `T,T,T,T,T,T` (six T gates — not a multiple of
 any of its hardcoded lengths) reduces at all, because doing so requires
 *composing* two different rules (`T,T -> S`, then `S,S -> Z`) rather than
-matching one fixed pattern. `simq_compiler::egraph::EqualitySaturation` is
+matching one fixed pattern. `ferriq_compiler::egraph::EqualitySaturation` is
 a new, opt-in pass (via `PipelineBuilder::with_equality_saturation()`, or
 the `create_o3_egraph_compiler()` convenience constructor — **not** part of
 the `O2`/`O3` presets) that runs real equality saturation, via the `egg`
@@ -804,12 +804,12 @@ exception made for this pass.
 Two further additions, both pure software, targeting the two capability
 gaps a follow-up research review (see that document's Tier 1/Tier 2 idea
 list) identified as not yet covered by the fusion/stabilizer/egraph work
-above: expectation-value-only observables (`simq_sim::pauli_propagation`)
-and near-1D circuit structure (`simq_sim::mps`). Both, like the stabilizer
+above: expectation-value-only observables (`ferriq_sim::pauli_propagation`)
+and near-1D circuit structure (`ferriq_sim::mps`). Both, like the stabilizer
 backend, are additive: callers opt in explicitly, nothing about
 `Simulator::run`'s default path changes.
 
-**Pauli propagation (`simq_sim::pauli_propagation`).** Evolves a
+**Pauli propagation (`ferriq_sim::pauli_propagation`).** Evolves a
 `PauliObservable` backward through the circuit (`O <- U^dagger O U`, gate by
 gate, Heisenberg picture) via generic matrix conjugation against each
 gate's own `Gate::matrix()`, rather than hand-derived per-gate rules — the
@@ -864,7 +864,7 @@ matters more than raw kernel speed, and picking the wrong one (Pauli
 propagation for a dense-rotation ansatz) can lose by orders of magnitude
 even when the underlying math is exact.
 
-**Matrix-product-state backend (`simq_sim::mps`).** Represents the state as
+**Matrix-product-state backend (`ferriq_sim::mps`).** Represents the state as
 a chain of tensors joined by bond indices, applying two-qubit gates via
 contract-then-SVD-truncate (`nalgebra`'s native complex SVD, no external
 BLAS/LAPACK). Adjacent gates apply directly; non-adjacent ones (e.g. QAOA's
@@ -873,7 +873,7 @@ scale with the bond dimension the circuit's entanglement actually needs,
 not with `2^n`.
 
 Both this suite's own VQE (linear CNOT chain) and QAOA (ring) ansätze are
-exactly the near-1D shape MPS compresses well (`simq_sim::mps::is_1d_candidate`
+exactly the near-1D shape MPS compresses well (`ferriq_sim::mps::is_1d_candidate`
 returns `true` for both). Measured bond dimensions, this session, at every
 qubit count from 16 to 80 (`MpsConfig::default`'s `max_bond_dim: 64` cap
 never binds):
@@ -909,8 +909,8 @@ of the two that can answer the question at all.
 ## Single precision and a CPU batch executor
 
 Two further additions, continuing the same follow-up research review's
-idea list: a single-precision statevector (`simq_state::SinglePrecisionState`)
-and a parallel batch executor for parameter sweeps (`simq_sim::batch_eval`).
+idea list: a single-precision statevector (`ferriq_state::SinglePrecisionState`)
+and a parallel batch executor for parameter sweeps (`ferriq_sim::batch_eval`).
 Both are additive, same as everything else in this section.
 
 **Single-precision statevector.** Stores amplitudes as `Complex32` (8
@@ -952,7 +952,7 @@ is useful today is exactly the memory-bound case the doc named: fitting
 one more qubit into a fixed RAM budget when wall-clock time is secondary
 to fitting at all.
 
-**CPU batch executor (`simq_sim::batch_eval`).** A VQE/QAOA optimizer's
+**CPU batch executor (`ferriq_sim::batch_eval`).** A VQE/QAOA optimizer's
 outer loop calls `Simulator::run` on the same-shaped circuit many times
 (only angles differing) — `Simulator`'s `fusion_cache` field already
 exists to skip re-deriving fusion *structure* across those calls (see its
@@ -991,14 +991,14 @@ precision tradeoffs elsewhere in this document.
 - Results above are from a 4-vCPU cloud container; ratios will differ on
   wider machines (more cores help Aer's and qulacs's threading too). Run
   `run.sh` on your own hardware — that is what it is for.
-- **SimQ loses `qft_probe/16q`** against every backend measured — 1/1.7×
+- **Ferriq loses `qft_probe/16q`** against every backend measured — 1/1.7×
   vs Aer, 1/2.1× vs Cirq, 1/5.0× vs qsim (still 2.7× ahead of exact
   Statevector, which does no optimization of its own) — because this
   project's gate-fusion work is local and width-bounded, and QFT's
   controlled-phase gates are not. See "Closing a benchmark-methodology gap"
   above for the full result and why it's the direct structural consequence
   of that design choice, not noise.
-- **SimQ also loses `random_circuit/16q` against qsim specifically**
+- **Ferriq also loses `random_circuit/16q` against qsim specifically**
   (1/1.5×), while still beating Statevector/Aer/Cirq there (10.6×/2.1×/4.3×).
   This corrects an earlier version of this document, which measured these
   workloads on a different machine (8 GiB Apple Silicon) and reported
@@ -1007,19 +1007,19 @@ precision tradeoffs elsewhere in this document.
   not hold against qsim at 16q. See "Closing a benchmark-methodology gap"
   for the full analysis of why this isn't a locality story the way
   `qft_probe` is.
-- GHZ sampling vs `Statevector` overstates SimQ's advantage at 16q because
+- GHZ sampling vs `Statevector` overstates Ferriq's advantage at 16q because
   `Statevector.sample_counts` is known to be slow for wide registers; the Aer
   column is the meaningful one there.
 - qulacs coverage does not yet extend to `qft_probe`/`random_circuit`/the
   multi-instance workloads — only Qiskit and qsim mirror those (see "Closing
   a benchmark-methodology gap"). Given qulacs is the strongest competitor
   found in the 4–16q base table, its performance on QFT's long-range gate
-  structure specifically (where SimQ already loses to Aer, Cirq, and qsim
-  at 16q) is an open, likely-unflattering-for-SimQ question this document
+  structure specifically (where Ferriq already loses to Aer, Cirq, and qsim
+  at 16q) is an open, likely-unflattering-for-Ferriq question this document
   does not yet answer.
-- The 18–30q scaling table's SimQ, Aer, and qulacs numbers are each medians
+- The 18–30q scaling table's Ferriq, Aer, and qulacs numbers are each medians
   of 3 fresh-process runs. The very first 28q run measured after merging
-  `scaling_30q` was ~25.8 s for SimQ — a ~2.3× cold-start outlier from
+  `scaling_30q` was ~25.8 s for Ferriq — a ~2.3× cold-start outlier from
   first-touch page faults on a fresh 4 GiB allocation — while three
   subsequent runs were tightly clustered at 10.9–11.85 s across sessions;
   qulacs showed the same effect more mildly (~1.9× high on the first run,
@@ -1030,11 +1030,11 @@ precision tradeoffs elsewhere in this document.
   should expect something closer to the cold number.
 - The qsim/Cirq scaling numbers only cover 4–16 qubits; no 18–30-qubit qsim
   probe exists yet (unlike Aer and qulacs, which now both have one — see
-  "Where it actually fails"), so no claim is made about SimQ vs qsim beyond
+  "Where it actually fails"), so no claim is made about Ferriq vs qsim beyond
   16 qubits. qsim's C++ core is expected to close the gap at larger qubit
   counts the same way Aer/qulacs do, this just has not been measured here.
 - qulacs was not tested at 30 qubits (see "Where it actually fails") because
-  it has no built-in memory-aware qubit cap the way SimQ and Aer do; running
+  it has no built-in memory-aware qubit cap the way Ferriq and Aer do; running
   it there risked an OOM kill rather than a clean refusal, for a result
   (state doesn't fit in RAM) the other two simulators already establish.
 - Neither `pauli_propagation` nor `mps` is wired into `Simulator::run`'s
