@@ -202,6 +202,7 @@ getting-started/quickstart-python
 guide/circuits
 guide/simulation
 guide/observables-vqe
+guide/qiskit
 guide/gates-caching
 guide/compiler
 guide/noise

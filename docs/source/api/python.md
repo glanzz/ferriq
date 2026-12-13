@@ -68,6 +68,17 @@ passes and inspect circuit metrics from Python.
 `IBMConfig` / `IBMQuantumBackend` for IBM Quantum, plus `BackendResult`,
 `JobStatus`, and `BackendType`.
 
+## Qiskit bridge (`ferriq.qiskit`)
+
+Needs Qiskit 1.2 or later (`pip install "ferriq[qiskit]"`). See the
+[Qiskit guide](../guide/qiskit.md).
+
+| Name | Description |
+|------|-------------|
+| `FerriqSampler(*, default_shots=1024, seed=None)` | Qiskit `BaseSamplerV2`; `run(pubs, shots=None)` returns a `PrimitiveJob` |
+| `FerriqEstimator(*, default_precision=0.0, seed=None)` | Qiskit `BaseEstimatorV2`; `run(pubs, precision=None)` returns a `PrimitiveJob` |
+| `to_ferriq(circuit)` | Converts a Qiskit circuit with no free parameters to a Ferriq `Circuit` |
+
 ## Visualization (`ferriq.visualization`)
 
 | Function | Description |

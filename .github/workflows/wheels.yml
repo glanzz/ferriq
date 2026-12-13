@@ -123,12 +123,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-22.04, python: "3.9", wheel: wheel-linux-x86_64 }
-          - { os: ubuntu-latest, python: "3.13", wheel: wheel-linux-x86_64 }
-          - { os: ubuntu-24.04-arm, python: "3.12", wheel: wheel-linux-aarch64 }
-          - { os: macos-latest, python: "3.13", wheel: wheel-macos-aarch64 }
-          - { os: windows-latest, python: "3.9", wheel: wheel-windows-x64 }
-          - { os: windows-latest, python: "3.13", wheel: wheel-windows-x64 }
+          # The 3.9 Linux job tests the bridge against the oldest Qiskit
+          # it supports; the others take the newest.
+          - { os: ubuntu-22.04, python: "3.9", wheel: wheel-linux-x86_64, qiskit: "qiskit==1.2.*" }
+          - { os: ubuntu-latest, python: "3.13", wheel: wheel-linux-x86_64, qiskit: qiskit }
+          - { os: ubuntu-24.04-arm, python: "3.12", wheel: wheel-linux-aarch64, qiskit: qiskit }
+          - { os: macos-latest, python: "3.13", wheel: wheel-macos-aarch64, qiskit: qiskit }
+          - { os: windows-latest, python: "3.9", wheel: wheel-windows-x64, qiskit: qiskit }
+          - { os: windows-latest, python: "3.13", wheel: wheel-windows-x64, qiskit: qiskit }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -144,7 +146,7 @@ jobs:
         shell: bash
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pytest wheelhouse/*.whl
+          python -m pip install pytest "${{ matrix.qiskit }}" wheelhouse/*.whl
       - name: Run the Python tests against the installed wheel
         shell: bash
         working-directory: ferriq-py
