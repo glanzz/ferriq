@@ -2,9 +2,8 @@
 //!
 //! Caches which circuit operations group into which
 //! [`crate::fusion::FusionBlock`]s (see `fusion.rs`), keyed by
-//! [`crate::cache::CircuitFingerprint`] — a structural hash of gate names
-//! and qubit targets that, by its own documented contract, "doesn't account
-//! for parameter values in parameterized gates." Motivation: a VQE/QAOA
+//! [`crate::cache::CircuitFingerprint::structural`], a hash of gate names
+//! and qubit targets that leaves out gate parameters. Motivation: a VQE/QAOA
 //! outer loop recompiles the *same-shaped* circuit hundreds of times with
 //! only rotation angles differing (see BENCHMARKS.md's own methodology
 //! note: "One benchmark iteration = one full cost-function evaluation").
@@ -205,7 +204,7 @@ mod tests {
     fn test_cache_miss_then_hit() {
         let cache = FusionStructureCache::new(10);
         let circuit = sample_circuit();
-        let fp = CircuitFingerprint::compute(&circuit);
+        let fp = CircuitFingerprint::structural(&circuit);
 
         assert!(cache.get(fp).is_none());
         assert_eq!(cache.misses(), 1);
@@ -234,7 +233,7 @@ mod tests {
                     &[QubitId::new(0)],
                 )
                 .unwrap();
-            let fp = CircuitFingerprint::compute(&circuit);
+            let fp = CircuitFingerprint::structural(&circuit);
             cache.insert(fp, vec![]);
             fps.push(fp);
         }
@@ -250,7 +249,7 @@ mod tests {
     fn test_zero_size_disables_caching() {
         let cache = FusionStructureCache::new(0);
         let circuit = sample_circuit();
-        let fp = CircuitFingerprint::compute(&circuit);
+        let fp = CircuitFingerprint::structural(&circuit);
 
         cache.insert(fp, vec![]);
         assert!(cache.get(fp).is_none());
@@ -261,10 +260,10 @@ mod tests {
     fn test_clear_resets_counters_and_entries() {
         let cache = FusionStructureCache::new(10);
         let circuit = sample_circuit();
-        let fp = CircuitFingerprint::compute(&circuit);
+        let fp = CircuitFingerprint::structural(&circuit);
         cache.insert(fp, vec![]);
         cache.get(fp);
-        cache.get(CircuitFingerprint::compute(&Circuit::new(5)));
+        cache.get(CircuitFingerprint::structural(&Circuit::new(5)));
 
         assert!(cache.hits() > 0);
         assert!(cache.misses() > 0);
@@ -291,7 +290,7 @@ mod tests {
                     &[QubitId::new(0)],
                 )
                 .unwrap();
-            cache.insert(CircuitFingerprint::compute(&circuit), vec![]);
+            cache.insert(CircuitFingerprint::structural(&circuit), vec![]);
         }
         assert_eq!(cache.len(), 100);
     }

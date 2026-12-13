@@ -14,34 +14,56 @@ use std::sync::{Arc, Mutex};
 pub struct CircuitFingerprint(u64);
 
 impl CircuitFingerprint {
-    /// Compute a fingerprint from a circuit
+    /// Compute a fingerprint that includes gate parameters.
     ///
-    /// The fingerprint is computed from:
-    /// - Number of qubits
-    /// - Gate sequence (gate names and qubit targets)
-    ///
-    /// Note: This is a structural fingerprint that doesn't account for
-    /// parameter values in parameterized gates. For parameter-sensitive
-    /// caching, a more sophisticated approach would be needed.
+    /// The fingerprint covers the number of qubits, the gate count, and for
+    /// each gate its name, its qubits and the bits of its matrix. Two
+    /// circuits with the same shape but different rotation angles therefore
+    /// get different fingerprints. [`crate::cached_compiler::CachedCompiler`]
+    /// relies on this: a structural key would hand back a compiled circuit
+    /// with the old angles baked in, which gives wrong energies and
+    /// gradients in a VQE or QAOA loop.
     pub fn compute(circuit: &Circuit) -> Self {
+        Self::hash_circuit(circuit, true)
+    }
+
+    /// Compute a fingerprint from the circuit's shape only.
+    ///
+    /// This covers the number of qubits, the gate count, and each gate's
+    /// name and qubits, but not its parameters. The fusion structure cache
+    /// in [`crate::fusion_cache`] uses it, because the way gates group into
+    /// fusion blocks does not depend on their angles, and the fused
+    /// matrices are rebuilt on every call.
+    pub fn structural(circuit: &Circuit) -> Self {
+        Self::hash_circuit(circuit, false)
+    }
+
+    fn hash_circuit(circuit: &Circuit, include_parameters: bool) -> Self {
         use std::collections::hash_map::DefaultHasher;
 
         let mut hasher = DefaultHasher::new();
 
-        // Hash number of qubits
         circuit.num_qubits().hash(&mut hasher);
-
-        // Hash gate count
         circuit.len().hash(&mut hasher);
 
-        // Hash each gate in sequence
         for op in circuit.operations() {
-            // Hash gate name
             op.gate().name().hash(&mut hasher);
-
-            // Hash qubit targets
             for qubit in op.qubits() {
                 qubit.index().hash(&mut hasher);
+            }
+
+            if include_parameters {
+                if let Some(matrix) = op.gate().matrix() {
+                    matrix.len().hash(&mut hasher);
+                    for amp in &matrix {
+                        amp.re.to_bits().hash(&mut hasher);
+                        amp.im.to_bits().hash(&mut hasher);
+                    }
+                } else {
+                    // Keeps matrix-less gates (such as measurement) apart
+                    // from gates with an empty matrix.
+                    0u8.hash(&mut hasher);
+                }
             }
         }
 
@@ -329,6 +351,36 @@ mod tests {
         let fp2 = CircuitFingerprint::compute(&circuit2);
 
         assert_eq!(fp1, fp2);
+    }
+
+    fn rx_circuit(theta: f64) -> Circuit {
+        let mut circuit = Circuit::new(1);
+        circuit
+            .add_gate(Arc::new(ferriq_gates::RotationX::new(theta)), &[QubitId::new(0)])
+            .unwrap();
+        circuit
+    }
+
+    #[test]
+    fn test_fingerprint_depends_on_parameters() {
+        // Same shape, different angle: a cached compile must not be reused.
+        assert_ne!(
+            CircuitFingerprint::compute(&rx_circuit(0.1)),
+            CircuitFingerprint::compute(&rx_circuit(0.2))
+        );
+        assert_eq!(
+            CircuitFingerprint::compute(&rx_circuit(0.1)),
+            CircuitFingerprint::compute(&rx_circuit(0.1))
+        );
+    }
+
+    #[test]
+    fn test_structural_fingerprint_ignores_parameters() {
+        // The fusion structure cache keys on shape alone.
+        assert_eq!(
+            CircuitFingerprint::structural(&rx_circuit(0.1)),
+            CircuitFingerprint::structural(&rx_circuit(0.2))
+        );
     }
 
     #[test]
