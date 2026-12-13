@@ -453,11 +453,45 @@ mod tests {
             ("qreg q[1];\nh q[0]\n", "expected ';'"),
             ("qreg q[2];\ncreg c[3];\nmeasure q -> c;\n", "cannot measure"),
             ("", "no qubits"),
+            ("qreg q[1];\n;\n", "expected a statement, found ';'"),
+            ("include q;\n", "expected a file name in quotes, found 'q'"),
+            ("qreg q[1.5];\n", "expected a whole number, found number 1.5"),
+            ("qreg 5[1];\n", "expected a name, found number 5"),
+            ("qreg \"x\"[1];\n", "expected a name, found string \"x\""),
+            ("qreg q[1];\nh", "expected a name, found end of input"),
+            ("qreg q[1];\nrz(;) q[0];\n", "expected a number or expression"),
+            ("qreg q[1];\nOPENQASM 2.0;\n", "first statement"),
+            ("qreg q[2];\ncreg c[1];\nmeasure q -> c[0];\n", "two whole registers"),
+            ("gate U a { }\n", "built in"),
+            ("gate g a, a { }\n", "lists qubit 'a' twice"),
+            ("gate g a { h a[0]; }\n", "cannot be indexed"),
+            ("gate g a { rz a; }\n", "takes 1 parameter"),
+            ("gate g a { cx a; }\n", "acts on 2 qubit"),
+            ("gate g a, b { cx a, a; }\n", "uses 'a' more than once"),
         ];
         for (body, expected) in cases {
             let e = error_of(&format!("{HEADER}{body}"));
             assert!(e.to_string().contains(expected), "`{body}` gave `{e}`, wanted `{expected}`");
         }
+    }
+
+    #[test]
+    fn header_and_literal_edge_cases() {
+        let e = error_of("OPENQASM two;\nqreg q[1];\n");
+        assert!(e.message.contains("expected a version number"), "{e}");
+
+        let e = error_of("OPENQASM 2.0;\ninclude \"qelib1\n.inc\";\n");
+        assert!(e.message.contains("unterminated string"), "{e}");
+
+        // Unary plus, and a header-less program using only built-ins
+        let program = parse_qasm2("qreg q[1];\nU(+pi, 0, +pi) q[0];\n").unwrap();
+        assert!((probability(&program, 1) - 1.0).abs() < 1e-9);
+
+        // Including the library twice is harmless
+        let program =
+            parse_qasm2(&format!("{HEADER}include \"qelib1.inc\";\nqreg q[1];\nx q[0];\n"))
+                .unwrap();
+        assert_eq!(program.circuit.len(), 1);
     }
 
     #[test]
