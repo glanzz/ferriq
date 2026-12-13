@@ -7,7 +7,10 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 rust-version.workspace = true
-description = "Hardware backend abstraction for Ferriq"
+description = "Experimental hardware backend abstraction for Ferriq"
+keywords.workspace = true
+categories.workspace = true
+documentation = "https://docs.rs/ferriq-backend"
 
 [dependencies]
 ferriq-core.workspace = true

@@ -1,14 +1,14 @@
 ---
 myst:
   html_meta:
-    description: "Variational algorithms with Ferriq — Pauli observables, exact expectation values, gradients, built-in optimizers, and VQE/QAOA helpers."
+    description: "Variational algorithms with Ferriq: Pauli observables, exact expectation values, gradients, built-in optimizers, and VQE/QAOA helpers."
 ---
 
-# Observables, VQE & QAOA
+# Observables, VQE and QAOA
 
-Ferriq is built for variational algorithms: exact expectation values are one
-call away, gradients come built in, and `ferriq-sim` ships classical
-optimizers plus VQE/QAOA circuit helpers.
+Ferriq is built for variational algorithms. An exact expectation value is
+one call, gradients are built in, and `ferriq-sim` includes classical
+optimizers and VQE and QAOA circuit helpers.
 
 ## Pauli observables
 
@@ -66,7 +66,7 @@ Exact gate matrices make finite differences reliable at any angle.
 
 ## Gradient methods
 
-The `ferriq_sim::gradient` module provides several strategies:
+The `ferriq_sim::gradient` module has several methods:
 
 | Method | Module | Notes |
 |--------|--------|-------|
@@ -76,26 +76,25 @@ The `ferriq_sim::gradient` module provides several strategies:
 | Reverse-mode autodiff | `autodiff` (`ReverseTape`, `HybridAD`) | Scales to many parameters |
 | Batch evaluation | `batch`, `batch_advanced` | Parallel energy/gradient batches, grid search, importance sampling |
 
-`gradient_fallback.rs` (in `ferriq-sim/examples/`) shows how methods degrade
-gracefully when a gate has no analytic rule.
+`gradient_fallback.rs` (in `ferriq-sim/examples/`) shows how it falls back to
+another method when a gate has no analytic rule.
 
 ## Classical optimizers
 
-`ferriq_sim::gradient::classical_optimizers` includes ready-made
-implementations of **L-BFGS** (`LBFGSOptimizer`) and **Nelder–Mead**
-(`NelderMeadOptimizer`), each with a config struct. Convergence monitoring
-lives in `gradient::convergence` (`ConvergenceMonitor`,
-`StoppingCriterion`, `BestTracker`) — see
+`ferriq_sim::gradient::classical_optimizers` includes L-BFGS
+(`LBFGSOptimizer`) and Nelder-Mead (`NelderMeadOptimizer`), each with a
+config struct. Convergence monitoring is in `gradient::convergence`
+(`ConvergenceMonitor`, `StoppingCriterion`, `BestTracker`). See
 `ferriq-sim/examples/convergence_monitoring.rs` and
 `optimizer_comparison.rs`.
 
-## VQE / QAOA circuit helpers
+## VQE and QAOA circuit helpers
 
-`ferriq_sim` also provides ansatz constructors:
+`ferriq_sim` also has ansatz constructors:
 
-- `vqe_hardware_efficient_ansatz(num_qubits, params)` — the standard
-  hardware-efficient layered ansatz
-- `qaoa_circuit(...)` — builds a QAOA circuit from a problem Hamiltonian
+- `vqe_hardware_efficient_ansatz(num_qubits, params)` builds the standard
+  hardware-efficient layered ansatz.
+- `qaoa_circuit(...)` builds a QAOA circuit from a problem Hamiltonian.
 
 ## End-to-end examples
 
@@ -103,5 +102,5 @@ lives in `gradient::convergence` (`ConvergenceMonitor`,
 |---------|----------|
 | H₂ molecule ground state (VQE) | `cargo run -p ferriq-sim --example vqe_h2_molecule` |
 | MaxCut (QAOA) | `cargo run -p ferriq-sim --example qaoa_maxcut` |
-| Comprehensive QAOA workflow | `cargo run -p ferriq-sim --example qaoa_comprehensive` |
+| Longer QAOA walkthrough | `cargo run -p ferriq-sim --example qaoa_comprehensive` |
 | Optimizer comparison | `cargo run -p ferriq-sim --example optimizer_comparison` |

@@ -1,7 +1,7 @@
-//! Python bindings for Ferriq quantum computing SDK
+//! Python bindings for the Ferriq quantum simulator
 //!
-//! This crate provides Python bindings for the Ferriq quantum computing framework,
-//! enabling high-performance quantum circuit simulation from Python.
+//! This crate exposes Ferriq to Python, so Python code can build and simulate
+//! quantum circuits with the Rust core.
 
 use pyo3::prelude::*;
 
@@ -13,10 +13,10 @@ pub mod gates;
 pub mod noise;
 pub mod simulation;
 
-/// Ferriq: High-Performance Quantum Computing SDK
+/// Ferriq: a quantum simulator written in Rust
 ///
-/// Ferriq is a Rust-based quantum computing framework with Python bindings,
-/// designed for high-performance quantum circuit simulation and execution.
+/// Ferriq is an exact state-vector quantum simulator with a Rust core and
+/// these Python bindings.
 ///
 /// # Quick Start
 ///

@@ -496,7 +496,7 @@ impl Default for NelderMeadConfig {
 /// - Non-smooth or discontinuous functions
 /// - Few parameters (<10-15)
 /// - When gradients are unavailable or unreliable
-/// - When you need robustness over speed
+/// - When reliability matters more than speed
 pub struct NelderMeadOptimizer<F>
 where
     F: Fn(&[f64]) -> Circuit + Send + Sync,

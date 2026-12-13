@@ -1,14 +1,13 @@
 ---
 myst:
   html_meta:
-    description: "Noise modelling in Ferriq — depolarizing, amplitude damping, phase damping, readout error channels and hardware noise models in Rust and Python."
+    description: "Noise modelling in Ferriq: depolarizing, amplitude damping, phase damping, readout error channels and hardware noise models in Rust and Python."
 ---
 
 # Noise modelling
 
-Real hardware is noisy. Ferriq's noise system (in `ferriq-core::noise`, exposed
-to Python as `ferriq.noise`) lets you attach realistic error channels to
-simulations.
+Real hardware is noisy. Ferriq's noise system (in `ferriq-core::noise`, and
+in Python as `ferriq.noise`) attaches error channels to a simulation.
 
 ## Noise channels
 
@@ -25,14 +24,15 @@ simulation.
 
 ## Hardware noise models
 
-`HardwareNoiseModel` composes per-qubit and per-gate noise into a device
+`HardwareNoiseModel` combines per-qubit and per-gate noise into a device
 profile:
 
-- `QubitProperties` — T₁/T₂ times and per-qubit error rates
-- `GateTiming` — gate durations, so damping is applied for the right time
-- `TwoQubitGateProperties` and `CrosstalkProperties` — coupling-dependent
-  errors
-- `GateNoise` — attaches channels to specific gate types
+- `QubitProperties` holds T₁ and T₂ times and per-qubit error rates.
+- `GateTiming` holds gate durations, so damping is applied for the right
+  time.
+- `TwoQubitGateProperties` and `CrosstalkProperties` model errors that
+  depend on coupling.
+- `GateNoise` attaches channels to specific gate types.
 
 ## Using noise from Python
 
@@ -49,15 +49,14 @@ simulator = ferriq.Simulator(config)
 result = simulator.run(circuit)
 ```
 
-A complete, commented walkthrough lives in
-[`ferriq-py/examples/noise_simulation.py`](https://github.com/glanzz/simq/blob/main/ferriq-py/examples/noise_simulation.py) —
-it builds noise channels, attaches them to a hardware model, and compares
-noisy versus ideal measurement distributions.
+[`ferriq-py/examples/noise_simulation.py`](https://github.com/glanzz/simq/blob/main/ferriq-py/examples/noise_simulation.py)
+is a commented walkthrough. It builds noise channels, attaches them to a
+hardware model, and compares noisy and ideal measurement distributions.
 
 ## Tips
 
-- Start with a single `DepolarizingChannel` on two-qubit gates — they
-  dominate error budgets on real devices.
+- Start with a single `DepolarizingChannel` on two-qubit gates, since they
+  account for most of the error on real devices.
 - Use `SimulatorConfig(seed=...)` for reproducible noisy runs when
   debugging.
 - Readout error is often the largest effect on shallow circuits; model it

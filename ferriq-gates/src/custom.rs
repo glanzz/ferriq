@@ -780,7 +780,7 @@ pub mod validation {
 
     /// Verify that matrix represents a valid quantum gate
     ///
-    /// Performs comprehensive validation:
+    /// Checks:
     /// - Unitarity
     /// - Proper dimensions
     /// - No invalid values

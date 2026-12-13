@@ -8,6 +8,9 @@ repository.workspace = true
 homepage.workspace = true
 rust-version.workspace = true
 description = "Circuit optimization and compilation for Ferriq"
+keywords.workspace = true
+categories.workspace = true
+documentation = "https://docs.rs/ferriq-compiler"
 
 [dependencies]
 ferriq-core.workspace = true

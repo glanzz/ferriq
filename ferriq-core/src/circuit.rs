@@ -264,7 +264,7 @@ impl Circuit {
 
     /// Validate circuit with DAG consistency checking
     ///
-    /// This performs comprehensive validation including:
+    /// Checks:
     /// - Basic validation (qubit bounds, gate counts)
     /// - DAG consistency (no cycles, valid dependencies)
     /// - Dependency graph validation

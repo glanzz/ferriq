@@ -1,58 +1,62 @@
 # ferriq-state
 
-High-performance quantum state representations with SIMD-optimized operations for the Ferriq quantum computing SDK.
+Quantum state representations for Ferriq, with SIMD kernels for applying
+gates.
 
 ## Overview
 
-The `ferriq-state` crate provides efficient quantum state vector implementations with SIMD (Single Instruction, Multiple Data) optimized matrix-vector multiplication. This dramatically accelerates quantum circuit simulation by leveraging modern CPU vector instructions (SSE2, AVX, AVX-512).
+`ferriq-state` holds the state vectors that Ferriq simulates. Its
+matrix-vector kernels use the CPU's vector instructions (SSE2 and AVX2 on
+x86_64) to speed up gate application, with a scalar fallback everywhere
+else.
 
-## State Representations
+## State representations
 
-The crate provides **three complementary state representations**:
+The crate has three state types:
 
-1. **SparseState**: AHashMap-based storage for states with few non-zero amplitudes
-2. **DenseState**: 64-byte aligned vectors for SIMD-optimized operations
-3. **AdaptiveState**: Automatically switches between Sparse and Dense based on density
+1. `SparseState` stores only the nonzero amplitudes in a hash map (keyed
+   with `foldhash`). It suits states with few nonzero amplitudes.
+2. `DenseState` stores every amplitude in a 64-byte aligned vector for the
+   SIMD kernels.
+3. `AdaptiveState` starts sparse and switches to dense when the state fills
+   up.
 
 ## Features
 
-### Automatic Sparse↔Dense Conversion
+### Switching between sparse and dense
 
-- **Intelligent Switching**: AdaptiveState automatically converts Sparse→Dense when density exceeds threshold (default 10%)
-- **Memory Efficient**: Starts sparse, converts to dense only when beneficial
-- **Zero Overhead**: Conversion happens seamlessly during gate operations
-- **Configurable**: Customize threshold for your specific use case
+`AdaptiveState` converts from sparse to dense when the share of nonzero
+amplitudes passes a threshold, 10% by default. It starts sparse, converts
+only when dense storage pays off, and does the conversion inside gate
+application, so the caller does nothing. The threshold is configurable.
 
-### State Vector Management
+### State vector management
 
-- **Aligned Memory Allocation**: 64-byte alignment for optimal SIMD performance
-- **Type-Safe API**: Rust's type system ensures memory safety
-- **Flexible Construction**: Create states from scratch or from amplitude arrays
-- **Normalization**: Built-in norm computation and normalization
+State vectors are allocated with 64-byte alignment for the SIMD kernels.
+You can create a state from scratch or from an amplitude array, and the
+crate computes norms and normalizes states for you.
 
-### SIMD Optimization
+### SIMD kernels
 
-- **Automatic SIMD Dispatch**: Automatically uses fastest available instruction set
-- **Multiple Backends**:
-  - SSE2 (baseline, all x86_64 CPUs)
-  - AVX2 (modern Intel/AMD CPUs)
-  - Scalar fallback (all architectures)
-- **Optimized Kernels**:
-  - Single-qubit gate application (2×2 matrix-vector)
-  - Two-qubit gate application (4×4 matrix-vector)
-  - Norm computation
-  - Vector normalization
+The crate uses the fastest instruction set the build targets:
+
+- SSE2, the baseline on all x86_64 CPUs
+- AVX2, on recent Intel and AMD CPUs
+- a scalar fallback on all architectures
+
+There are kernels for single-qubit gates (2×2 matrix-vector), two-qubit
+gates (4×4 matrix-vector), norm computation and normalization.
 
 ### Performance
 
-- **2-4x speedup** for single-qubit gates (SSE2 vs scalar)
-- **4-8x speedup** for norm computation (AVX2 vs scalar)
-- **Minimal overhead**: SIMD dispatch is near-zero cost
-- **Cache-friendly**: Properly aligned memory reduces cache misses
+Measured against the scalar code, single-qubit gates run 2 to 4 times
+faster with SSE2, and norm computation runs 4 to 8 times faster with AVX2.
+Choosing the kernel costs close to nothing, and the aligned memory reduces
+cache misses.
 
 ## Usage
 
-### Adaptive State with Automatic Conversion (Recommended)
+### Adaptive state with automatic conversion (recommended)
 
 ```rust
 use ferriq_state::AdaptiveState;
@@ -77,7 +81,7 @@ println!("Representation: {}", state.representation()); // "Dense"
 println!("Density: {:.2}%", state.density() * 100.0);   // "100.00%"
 ```
 
-### Manual Sparse↔Dense Conversion
+### Converting between sparse and dense by hand
 
 ```rust
 use ferriq_state::{SparseState, DenseState};
@@ -95,7 +99,7 @@ let sparse_again = dense.to_sparse()?;
 println!("Memory: {} amplitudes", sparse_again.num_amplitudes()); // 1
 ```
 
-### Basic State Vector Operations
+### Basic state vector operations
 
 ```rust
 use ferriq_state::StateVector;
@@ -117,7 +121,7 @@ assert_eq!(amplitudes[0].re, 1.0);
 state.normalize();
 ```
 
-### Creating States from Amplitudes
+### Creating states from amplitudes
 
 ```rust
 use num_complex::Complex64;
@@ -134,7 +138,7 @@ let amplitudes = vec![
 let state = StateVector::from_amplitudes(2, &amplitudes)?;
 ```
 
-### Applying Gates with SIMD
+### Applying gates with SIMD
 
 ```rust
 use num_complex::Complex64;
@@ -153,7 +157,7 @@ let amplitudes = state.amplitudes_mut();
 apply_single_qubit_gate(amplitudes, &hadamard, 0, 2);
 ```
 
-### Custom Operations
+### Custom operations
 
 ```rust
 use ferriq_state::simd::{norm_simd, normalize_simd};
@@ -173,7 +177,7 @@ normalize_simd(&mut amplitudes);
 
 ## Architecture
 
-### Memory Layout
+### Memory layout
 
 State vectors use custom aligned allocation:
 
@@ -190,28 +194,27 @@ State vectors use custom aligned allocation:
 ```
 
 - Each `Complex64` is 16 bytes (2× f64)
-- 64-byte alignment ensures optimal SIMD performance
-- Allows 4 complex numbers per AVX-512 register
+- 64-byte alignment matches the SIMD registers and cache lines
+- An AVX-512 register holds 4 complex numbers
 
-### SIMD Kernels
+### SIMD kernels
 
-#### Single-Qubit Gate (SSE2)
+#### Single-qubit gate (SSE2)
 
 For a gate matrix [[a, b], [c, d]] applied to qubit `q`:
 
-1. **Load matrix elements into SSE registers** (8 registers total)
-2. **For each amplitude pair (i, j)** where i⊕2^q = j:
+1. Load the matrix elements into SSE registers (8 registers in total).
+2. For each amplitude pair (i, j) where i⊕2^q = j:
    - Load amplitudes amp[i] and amp[j]
    - Broadcast real/imaginary parts
    - Perform complex multiplication using SSE instructions
    - Store results back
 
-**Operation count per pair**:
-- Scalar: 8 multiplications, 4 additions
-- SSE2: 12 SSE operations (processes 2 f64 at once)
-- **Effective speedup**: ~2x
+Per pair, the scalar code does 8 multiplications and 4 additions. The SSE2
+code does 12 SSE operations, each on 2 f64 values at once, which comes to
+about a 2x speedup.
 
-#### Norm Computation (AVX2)
+#### Norm computation (AVX2)
 
 ```rust
 // Scalar version (slow)
@@ -228,11 +231,12 @@ AVX2 processes 4 f64 values per instruction:
 - Load 2 complex numbers (4 f64) into YMM register
 - Square all 4 values in parallel
 - Accumulate into running sum
-- **Speedup**: 4-8x depending on data size
 
-### Feature Detection
+This is 4 to 8 times faster than scalar code, depending on the data size.
 
-SIMD features are detected at runtime:
+### Choosing the instruction set
+
+The instruction set is chosen at compile time from the target features:
 
 ```rust
 pub fn apply_single_qubit_gate(...) {
@@ -253,20 +257,20 @@ pub fn apply_single_qubit_gate(...) {
 }
 ```
 
-This ensures:
-- Code compiles on all platforms
-- Fastest available instructions are used
-- No runtime overhead for feature detection
+This way the code compiles on every platform, uses the fastest
+instructions the build targets, and spends no time on feature detection at
+run time. To get the AVX2 kernels, build with AVX2 enabled, for example
+with `RUSTFLAGS="-C target-cpu=native"`.
 
-## Performance Benchmarks
+## Performance benchmarks
 
-Run benchmarks to see SIMD speedups:
+Run the benchmarks to see the SIMD speedups:
 
 ```bash
 cargo bench --package ferriq-state
 ```
 
-**Typical results (Intel/AMD with AVX2)**:
+Typical results on Intel or AMD with AVX2:
 
 | Operation | Scalar Time | SIMD Time | Speedup |
 |-----------|-------------|-----------|---------|
@@ -276,14 +280,13 @@ cargo bench --package ferriq-state
 | Norm computation (10 qubits) | 0.5 µs | 0.1 µs | 5.0x |
 | Norm computation (20 qubits) | 520 µs | 65 µs | 8.0x |
 
-**Scaling characteristics**:
-- Constant speedup factor across state sizes
-- Benefits increase with larger states (better amortization)
-- SSE2 gives ~2x, AVX2 gives ~2-4x, AVX-512 would give ~4-8x
+The speedup stays about the same across state sizes, and larger states
+amortize the setup better. SSE2 gives about 2x and AVX2 about 2 to 4x.
+AVX-512 would give an estimated 4 to 8x.
 
 ## Testing
 
-Comprehensive test suite ensures correctness:
+Run the tests with:
 
 ```bash
 cargo test --package ferriq-state
@@ -296,15 +299,14 @@ Tests include:
 - Normalization correctness
 - Edge cases (empty states, single qubits, etc.)
 
-## Implementation Details
+## Implementation details
 
-### Why 64-byte Alignment?
+### Why 64-byte alignment
 
-- **Cache lines**: Modern CPUs have 64-byte cache lines
-- **AVX-512**: Requires 64-byte alignment for best performance
-- **Future-proof**: Prepares for wider SIMD registers
+Current CPUs have 64-byte cache lines, AVX-512 runs best on 64-byte
+aligned data, and the same alignment will suit wider SIMD registers.
 
-### Complex Number Representation
+### Complex number representation
 
 ```rust
 struct Complex64 {
@@ -313,13 +315,12 @@ struct Complex64 {
 }
 ```
 
-- Stored as two consecutive f64 values
-- Fits perfectly in SSE2 register (128 bits)
-- Two complex numbers fit in AVX2 register (256 bits)
+A complex number is two consecutive f64 values. One fits in an SSE2
+register (128 bits), and two fit in an AVX2 register (256 bits).
 
-### Safety Considerations
+### Safety
 
-SIMD code uses `unsafe`:
+The SIMD code uses `unsafe`:
 
 ```rust
 #[target_feature(enable = "sse2")]
@@ -329,56 +330,44 @@ unsafe fn apply_gate_sse2(...) {
 }
 ```
 
-**Safety guarantees**:
-- Target feature attributes ensure CPU support
-- Pointer arithmetic is carefully bounds-checked
-- Alignment requirements are enforced by `StateVector`
-- Fallback to scalar code if SIMD unavailable
+Target feature attributes make sure the CPU supports the instructions,
+pointer arithmetic is bounds-checked, `StateVector` enforces the alignment,
+and the scalar code runs where SIMD is not available.
 
-## Future Enhancements
+## Planned work
 
-Planned improvements:
-
-1. **AVX-512 Support**: 8-16x speedups for latest CPUs
-2. **ARM NEON**: SIMD for ARM processors (Apple Silicon, mobile)
-3. **GPU Offloading**: CUDA/ROCm for massive parallelism
-4. **Multi-threaded Gates**: Rayon-based parallel gate application
-5. **Optimized Two-Qubit Gates**: Full AVX2 implementation for CNOT, CZ, etc.
-6. **Fused Operations**: Combine multiple gates before applying to state
+1. AVX-512 kernels, with an estimated 8 to 16x speedup on CPUs that have it
+2. ARM NEON kernels for ARM processors (Apple Silicon, mobile)
+3. GPU offloading with CUDA or ROCm
+4. Multi-threaded gate application with Rayon
+5. Full AVX2 kernels for two-qubit gates such as CNOT and CZ
+6. Fusing several gates before applying them to the state
 
 ## Dependencies
 
-- `num-complex`: Complex number arithmetic
-- `bytemuck`: Safe casting for SIMD operations
-- `rayon`: Parallel iteration (future use)
-- `thiserror`: Error handling
-- `ahash`: Fast hashing (for state caching)
+- `num-complex` for complex arithmetic
+- `bytemuck` for safe casts in the SIMD code
+- `rayon` for parallel iteration (planned use)
+- `thiserror` for error types
+- `foldhash` for fast hashing in the sparse state
+- `rand` for sampling in the Monte Carlo simulator
 
-## Platform Support
+## Platform support
 
 | Platform | SSE2 | AVX2 | AVX-512 |
 |----------|------|------|---------|
-| x86_64 (Intel/AMD) | ✅ | ✅ | 🚧 |
-| ARM64 (Apple Silicon) | ➖ | ➖ | ➖ |
-| ARM NEON | 🚧 | ➖ | ➖ |
-
-- ✅ Supported
-- 🚧 Planned
-- ➖ Not applicable
+| x86_64 (Intel/AMD) | Supported | Supported | Planned |
+| ARM64 (Apple Silicon) | n/a | n/a | n/a |
+| ARM NEON | Planned | n/a | n/a |
 
 ## Contributing
 
-Contributions welcome! Areas for improvement:
-
-- ARM NEON implementation
-- AVX-512 kernels
-- GPU offloading
-- Additional benchmarks
-- Documentation improvements
+Contributions are welcome. Useful areas are ARM NEON and AVX-512 kernels,
+GPU offloading, more benchmarks and documentation.
 
 ## License
 
-MIT OR Apache-2.0 (same as Ferriq project)
+MIT OR Apache-2.0, the same as the rest of Ferriq
 
 ## References
 

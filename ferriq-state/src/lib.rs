@@ -1,18 +1,19 @@
-//! Quantum state representations with SIMD-optimized operations
+//! Quantum state representations with SIMD kernels
 //!
-//! This crate provides high-performance quantum state vector implementations
-//! with both dense (StateVector) and sparse (SparseState) representations,
-//! SIMD-optimized matrix-vector multiplication, and automatic Sparse↔Dense conversion.
+//! This crate has dense (`StateVector`) and sparse (`SparseState`) quantum
+//! states, SIMD matrix-vector multiplication, and conversion between sparse
+//! and dense.
 //!
-//! # State Representations
+//! # State representations
 //!
-//! - **Dense**: Full 2^n amplitude vector with SIMD alignment (use for highly entangled states)
-//! - **Sparse**: AHashMap-based storage for efficient representation of sparse states
+//! - Dense: the full 2^n amplitude vector, aligned for SIMD. Use it for
+//!   highly entangled states.
+//! - Sparse: a hash map that stores only the nonzero amplitudes.
 //!
-//! # Automatic Conversion
+//! # Conversion
 //!
-//! Sparse states automatically recommend conversion to dense when the density
-//! exceeds a configurable threshold (default 10%).
+//! A sparse state recommends conversion to dense once its density passes a
+//! configurable threshold (10% by default).
 //!
 //! # Example
 //!

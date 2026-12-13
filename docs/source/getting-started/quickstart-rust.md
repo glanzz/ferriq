@@ -74,9 +74,9 @@ All common gates are available as chainable methods:
 | Three-qubit | `toffoli`/`ccx`, `cswap` |
 | Escape hatch | `gate(Arc<dyn Gate>, &[qubits])` for custom gates |
 
-## 3. Exact quantities, not just shots
+## 3. Exact quantities without shots
 
-You don't need sampling to inspect a state: probabilities and expectation
+You don't need sampling to inspect a state. Probabilities and expectation
 values are exact:
 
 ```rust

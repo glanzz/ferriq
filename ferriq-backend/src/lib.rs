@@ -1,12 +1,12 @@
-//! Hardware Backend Abstraction for Ferriq
+//! Hardware backend abstraction for Ferriq
 //!
-//! **Experimental.** This crate (hardware backends, the transpiler and SABRE
-//! routing) is outside Ferriq's stable core: its API may change in any
-//! release. From the `ferriq` crate, enable the `experimental-backend`
-//! feature to use it.
+//! This crate is experimental. It holds the hardware backends, the transpiler
+//! and SABRE routing, which are outside Ferriq's stable core, and its API may
+//! change in any release. From the `ferriq` crate, enable the
+//! `experimental-backend` feature to use it.
 //!
-//! This crate provides a unified interface for executing quantum circuits on
-//! different backends, including:
+//! The crate runs quantum circuits on different backends through one
+//! interface. The backends are:
 //! - Local simulators (built-in)
 //! - IBM Quantum (via Qiskit Runtime API)
 //!
@@ -14,8 +14,8 @@
 //!
 //! # Architecture
 //!
-//! The backend system uses a trait-based abstraction that allows seamless
-//! switching between different execution targets while maintaining the same API.
+//! Each execution target implements the same trait, so code can switch
+//! targets without changing how it calls them.
 
 pub mod backend;
 pub mod backend_selector;

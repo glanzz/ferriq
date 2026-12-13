@@ -1,29 +1,27 @@
-# Compile-Time Gate Matrix Caching
+# Compile-time gate matrix caching
 
 ## Overview
 
-Ferriq implements a sophisticated **multi-level compile-time caching system** for quantum gate matrices, dramatically improving performance for rotation gates (RX, RY, RZ) and parameterized quantum circuits.
+Ferriq caches gate matrices at several levels, most of them built at compile time. This speeds up rotation gates (RX, RY, RZ) and parameterized circuits.
 
-### Performance Gains
+### Speed and memory by level
 
-| Cache Level | Angle Type | Latency | Speedup | Memory |
+| Cache level | Angle type | Latency | Speedup | Memory |
 |-------------|------------|---------|---------|--------|
-| **Level 1: Common Angles** | π/4, π/2, π | ~0 ns | ∞× | 0 bytes (embedded) |
-| **Level 2: Clifford+T** | π/8, π/16, π/32 | ~1 ns | ~50× | ~1 KB |
-| **Level 3: π Fractions** | π/3, π/5, π/6, etc. | ~1 ns | ~50× | ~2 KB |
-| **Level 4: VQE Range** | 0 to π/4 (256 steps) | ~2-5 ns | ~10× | 48 KB |
-| **Level 5: QAOA Range** | 0 to π (100 steps) | ~2-5 ns | ~10× | 19 KB |
-| **Level 6: Runtime Compute** | Any angle | ~20-50 ns | 1× | 0 bytes |
+| Level 1: common angles | π/4, π/2, π | ~0 ns | ∞× | 0 bytes (embedded) |
+| Level 2: Clifford+T | π/8, π/16, π/32 | ~1 ns | ~50× | ~1 KB |
+| Level 3: π fractions | π/3, π/5, π/6, etc. | ~1 ns | ~50× | ~2 KB |
+| Level 4: VQE range | 0 to π/4 (256 steps) | ~2-5 ns | ~10× | 48 KB |
+| Level 5: QAOA range | 0 to π (100 steps) | ~2-5 ns | ~10× | 19 KB |
+| Level 6: runtime compute | Any angle | ~20-50 ns | 1× | 0 bytes |
 
-**Total static memory usage:** ~70 KB (embedded in binary)
-
----
+The caches take about 70 KB of static memory, embedded in the binary.
 
 ## Architecture
 
-### 1. Compile-Time Constants (`CommonAngles`)
+### 1. Compile-time constants (`CommonAngles`)
 
-Pre-computed matrices for the most frequently used angles, embedded as `const` statics in the binary.
+Matrices for the most common angles, computed ahead of time and embedded as `const` statics in the binary.
 
 ```rust
 use ferriq_gates::CommonAngles;
@@ -38,15 +36,15 @@ let matrix = CommonAngles::rx_lookup(std::f64::consts::PI / 2.0)
     .unwrap_or_else(|| matrices::rotation_x(angle));
 ```
 
-**Cached angles:**
+The cached angles are:
 - π/4 (45°)
 - π/2 (90°)
 - π (180°)
 - 0 (identity)
 
-### 2. VQE Range Cache (`VQEAngles`)
+### 2. VQE range cache (`VQEAngles`)
 
-Compile-time array cache optimized for Variational Quantum Eigensolver (VQE) and gradient-based optimization.
+A compile-time array cache for the Variational Quantum Eigensolver (VQE) and gradient-based optimization.
 
 ```rust
 use ferriq_gates::VQEAngles;
@@ -58,16 +56,14 @@ let matrix = VQEAngles::rx_cached(0.1);  // ~2-5 ns
 let memory = VQEAngles::memory_bytes();  // 49,152 bytes (48 KB)
 ```
 
-**Configuration:**
-- Range: 0 to π/4 (typical learning rate range)
-- Steps: 256 entries
-- Lookup: Exact match only (within 1e-12 of a grid angle); anything else
-  falls back to runtime computation
-- Accuracy: exact (~1e-16); matrices are never approximated
+It covers 0 to π/4, the typical range of a learning-rate step, in 256
+entries. Lookup is exact match only (within 1e-12 of a grid angle), and
+anything else falls back to runtime computation. Results are exact (about
+1e-16), and matrices are never approximated.
 
-### 3. Build-Time Generated Caches
+### 3. Caches generated at build time
 
-Matrices generated at build time by `build.rs` and included via `include!` macro.
+`build.rs` generates these matrices at build time, and the `include!` macro pulls them in.
 
 ```rust
 use ferriq_gates::GeneratedAngleCache;
@@ -83,15 +79,18 @@ let rz_cost = GeneratedAngleCache::rz_qaoa(2.0);
 let rx_pi_3 = GeneratedAngleCache::rx_pi_fraction(PI / 3.0).unwrap();
 ```
 
-**Generated caches:**
-- **Clifford+T:** π/2, π/4, π/8, π/16, π/32
-- **π Fractions:** π/2, π/3, π/4, π/5, π/6, π/8, π/10, π/12
-- **VQE Params:** 50 angles from 0 to π/8
-- **QAOA:** 100 angles from 0 to π (for mixer and cost Hamiltonians)
+The generated caches are:
 
-### 4. Universal Cache (Multi-Level Fallback)
+| Cache | Angles |
+|-------|--------|
+| Clifford+T | π/2, π/4, π/8, π/16, π/32 |
+| π fractions | π/2, π/3, π/4, π/5, π/6, π/8, π/10, π/12 |
+| VQE parameters | 50 angles from 0 to π/8 |
+| QAOA | 100 angles from 0 to π (for mixer and cost Hamiltonians) |
 
-Automatically selects the best caching strategy for any angle.
+### 4. Universal cache (multi-level fallback)
+
+Picks the right cache level for any angle.
 
 ```rust
 use ferriq_gates::UniversalCache;
@@ -102,14 +101,14 @@ let matrix2 = UniversalCache::rx(0.1);       // Level 2: VQE range
 let matrix3 = UniversalCache::rx(5.0);       // Level 3: Runtime compute
 ```
 
-**Lookup priority:**
+It looks in this order:
 1. Common angles (exact match) → ~0 ns
 2. VQE range cache → ~2-5 ns
 3. Runtime computation → ~20-50 ns
 
-### 5. Enhanced Universal Cache (All Strategies)
+### 5. Enhanced universal cache (all levels)
 
-Combines all caching levels for maximum performance.
+Combines every cache level.
 
 ```rust
 use ferriq_gates::EnhancedUniversalCache;
@@ -123,7 +122,7 @@ let rx5 = EnhancedUniversalCache::rx(2.0);         // Level 5: QAOA range
 let rx6 = EnhancedUniversalCache::rx(10.0);        // Level 6: Runtime compute
 ```
 
-**Lookup priority:**
+It looks in this order:
 1. Common angles (exact match)
 2. Clifford+T angles (exact match)
 3. π fraction angles (exact match)
@@ -131,16 +130,15 @@ let rx6 = EnhancedUniversalCache::rx(10.0);        // Level 6: Runtime compute
 5. QAOA range cache (exact match, runtime fallback)
 6. Runtime computation
 
-Every level is exact-match only: a cached matrix is returned only when the
+Every level is exact-match only. A cached matrix is returned only when the
 requested angle equals the cached angle (within 1e-12 for the range caches,
 1e-10 for the named-angle levels). Angles that miss every cache are computed
-at full precision; gate matrices are never snapped to a nearby grid point.
+at full precision, and gate matrices are never snapped to a nearby grid
+point.
 
----
+## Use in the gate types
 
-## Integration with Gate Types
-
-All rotation gates automatically use the enhanced cache:
+All rotation gates use the enhanced cache:
 
 ```rust
 use ferriq_gates::standard::{RotationX, RotationY, RotationZ};
@@ -153,13 +151,11 @@ let matrix = rx.matrix();  // ~0 ns (common angle cache)
 let matrix_uncached = rx.matrix_uncached();  // ~20-50 ns
 ```
 
----
+## Use cases
 
-## Use Cases and Optimization Strategies
+### 1. VQE circuits
 
-### 1. VQE Circuits
-
-For variational quantum eigensolver algorithms with small parameter updates:
+For variational quantum eigensolver runs with small parameter updates:
 
 ```rust
 use ferriq_gates::VQEAngles;
@@ -173,11 +169,11 @@ for param in params {
 }
 ```
 
-**Performance:** 10-20× faster than direct computation for small angles.
+For small angles this is 10 to 20 times faster than computing the matrix directly.
 
-### 2. QAOA Circuits
+### 2. QAOA circuits
 
-For Quantum Approximate Optimization Algorithm with mixer and cost Hamiltonians:
+For the Quantum Approximate Optimization Algorithm, with mixer and cost Hamiltonians:
 
 ```rust
 use ferriq_gates::GeneratedAngleCache;
@@ -190,11 +186,11 @@ let rx_mixer = GeneratedAngleCache::rx_qaoa(beta);   // ~2-5 ns
 let rz_cost = GeneratedAngleCache::rz_qaoa(gamma);   // ~2-5 ns
 ```
 
-**Performance:** Pre-computed cache for entire QAOA parameter space (0 to π).
+The cache covers the whole QAOA parameter range (0 to π).
 
-### 3. Clifford+T Circuits
+### 3. Clifford+T circuits
 
-For fault-tolerant quantum computing with T-gate decompositions:
+For fault-tolerant circuits built from T-gate decompositions:
 
 ```rust
 use ferriq_gates::GeneratedAngleCache;
@@ -205,11 +201,11 @@ let s_gate = GeneratedAngleCache::rx_clifford_t(PI / 4.0).unwrap();     // S = �
 let sqrt_t = GeneratedAngleCache::rx_clifford_t(PI / 16.0).unwrap();    // √T = π/16
 ```
 
-**Performance:** Zero-cost access for standard Clifford+T gates.
+The standard Clifford+T gates cost nothing to look up.
 
-### 4. Gradient-Based Optimization
+### 4. Gradient-based optimization
 
-For parameter shift rule and gradient descent:
+For the parameter shift rule and gradient descent:
 
 ```rust
 use ferriq_gates::EnhancedUniversalCache;
@@ -224,18 +220,16 @@ let minus = EnhancedUniversalCache::rx(theta - shift);
 // Both lookups hit cache (common angles or range cache)
 ```
 
----
-
 ## Benchmarks
 
-Run benchmarks to compare caching strategies:
+Run the benchmarks to compare the cache levels:
 
 ```bash
 cd ferriq-gates
 cargo bench --bench compile_time_cache
 ```
 
-### Expected Results
+### Expected results
 
 ```
 direct_computation/RX/0.1        time: ~25 ns
@@ -244,13 +238,11 @@ vqe_range_cache/RX/0.1           time: ~2 ns    (12× faster)
 enhanced_universal_cache/RX/0.1  time: ~3 ns    (8× faster)
 ```
 
----
+## Implementation details
 
-## Implementation Details
+### Compile-time constant evaluation
 
-### Compile-Time Constant Evaluation
-
-Rust's `const fn` allows computing matrices at compile time:
+Rust's `const fn` computes matrices at compile time:
 
 ```rust
 pub const RX_PI_OVER_2: [[Complex64; 2]; 2] = {
@@ -263,7 +255,7 @@ pub const RX_PI_OVER_2: [[Complex64; 2]; 2] = {
 };
 ```
 
-### Build-Time Code Generation
+### Code generation at build time
 
 The `build.rs` script generates additional matrices at build time:
 
@@ -277,7 +269,7 @@ fn generate_rotation_matrix(gate: &str, angle: f64) {
 }
 ```
 
-### Array-Based Range Caches
+### Array-based range caches
 
 VQE and QAOA caches use const arrays indexed by rounding, guarded by an
 exact-match check so a cached matrix is only used when the angle actually
@@ -297,9 +289,7 @@ pub fn lookup(theta: f64) -> [[Complex64; 2]; 2] {
 }
 ```
 
----
-
-## Memory Layout
+## Memory layout
 
 All cached matrices are embedded in the `.rodata` section of the binary:
 
@@ -314,13 +304,11 @@ Binary Size Impact:
 Total:              ~71 KB
 ```
 
-For most applications, this is negligible compared to the performance gains.
+For most applications this memory is small next to the time saved.
 
----
+## Possible future work
 
-## Future Enhancements
-
-### 1. Const Generic Specialization
+### 1. Const generic specialization
 
 Use const generics to specialize for specific angles:
 
@@ -332,7 +320,7 @@ impl CachedRotation<1, 4> {
 }
 ```
 
-### 2. Compile-Time Interpolation
+### 2. Compile-time interpolation
 
 Pre-compute interpolation coefficients for smoother lookup:
 
@@ -345,7 +333,7 @@ fn lookup_interpolated(theta: f64) -> [[Complex64; 2]; 2] {
 }
 ```
 
-### 3. Hardware-Specific Optimizations
+### 3. Hardware-specific caches
 
 Generate different caches for different CPU architectures:
 
@@ -357,27 +345,23 @@ mod x86_cache { ... }
 mod arm_cache { ... }
 ```
 
----
+## Comparison with other quantum libraries
 
-## Comparison with Other Quantum Libraries
-
-| Library | Compile-Time Caching | Runtime Caching | Memory Overhead |
+| Library | Compile-time caching | Runtime caching | Memory overhead |
 |---------|---------------------|-----------------|-----------------|
-| **Ferriq** | ✅ Multi-level | ✅ Lazy eval | ~70 KB |
-| Qiskit | ❌ | ✅ Dict-based | Variable |
-| Cirq | ❌ | ❌ | 0 |
-| PennyLane | ❌ | ✅ LRU cache | Variable |
-| ProjectQ | ❌ | ✅ Function cache | Variable |
+| Ferriq | Yes, multi-level | Yes, lazy evaluation | ~70 KB |
+| Qiskit | No | Yes, dict-based | Variable |
+| Cirq | No | No | 0 |
+| PennyLane | No | Yes, LRU cache | Variable |
+| ProjectQ | No | Yes, function cache | Variable |
 
-**Ferriq's advantage:** Zero runtime overhead for common angles, with automatic fallback for arbitrary angles.
+Ferriq adds no runtime cost for common angles and falls back to computing any other angle.
 
----
+## Recommendations
 
-## Best Practices
+### 1. Use the enhanced universal cache
 
-### 1. Use the Enhanced Universal Cache
-
-For most applications, simply use `EnhancedUniversalCache`:
+For most applications, use `EnhancedUniversalCache`:
 
 ```rust
 use ferriq_gates::EnhancedUniversalCache;
@@ -385,9 +369,9 @@ use ferriq_gates::EnhancedUniversalCache;
 let rx = EnhancedUniversalCache::rx(theta);  // Automatic optimization
 ```
 
-### 2. Prefer Common Angles
+### 2. Prefer common angles
 
-When possible, use angles that hit the cache:
+When you can, use angles that hit the cache:
 
 ```rust
 // Good: Uses common angle cache (~0 ns)
@@ -400,9 +384,9 @@ let rx = RotationX::new(0.1);
 let rx = RotationX::new(1234.567);
 ```
 
-### 3. Batch Parameter Updates
+### 3. Batch parameter updates
 
-For VQE/QAOA, batch parameter updates to maximize cache hits:
+For VQE and QAOA, batch parameter updates to get more cache hits:
 
 ```rust
 // Good: All hit VQE cache
@@ -412,21 +396,19 @@ let params = vec![0.01, 0.05, 0.10, 0.15, 0.20];
 let params = vec![1.2, 3.4, 5.6, 7.8, 9.1];
 ```
 
-### 4. Profile Your Workload
+### 4. Profile your workload
 
-Use benchmarks to identify optimization opportunities:
+Use the benchmarks to find what is worth optimizing:
 
 ```bash
 cargo bench --bench compile_time_cache
 ```
 
----
-
 ## Troubleshooting
 
-### Build Errors
+### Build errors
 
-If you encounter build errors related to generated code:
+If you get build errors from the generated code:
 
 ```bash
 # Clean and rebuild
@@ -434,9 +416,9 @@ cargo clean
 cargo build
 ```
 
-### Memory Concerns
+### Binary size
 
-If binary size is a concern, you can disable specific caches by modifying `build.rs`:
+If binary size matters, you can turn off specific caches in `build.rs`:
 
 ```rust
 // In build.rs, comment out unwanted generators
@@ -444,17 +426,13 @@ If binary size is a concern, you can disable specific caches by modifying `build
 // generate_qaoa_angles(&mut f);    // Disable to save 19 KB
 ```
 
----
-
 ## References
 
-- [Rust Const Generics](https://doc.rust-lang.org/reference/items/generics.html#const-generics)
-- [Build Scripts](https://doc.rust-lang.org/cargo/reference/build-scripts.html)
-- [VQE Algorithm](https://arxiv.org/abs/1304.3061)
-- [QAOA Algorithm](https://arxiv.org/abs/1411.4028)
-- [Clifford+T Universal Gate Set](https://arxiv.org/abs/quant-ph/9503016)
-
----
+- [Rust const generics](https://doc.rust-lang.org/reference/items/generics.html#const-generics)
+- [Build scripts](https://doc.rust-lang.org/cargo/reference/build-scripts.html)
+- [VQE algorithm](https://arxiv.org/abs/1304.3061)
+- [QAOA algorithm](https://arxiv.org/abs/1411.4028)
+- [Clifford+T universal gate set](https://arxiv.org/abs/quant-ph/9503016)
 
 ## License
 

@@ -1,13 +1,13 @@
 ---
 myst:
   html_meta:
-    description: "Install the Ferriq quantum computing SDK: add the Rust crate to Cargo.toml or build the Python bindings with maturin."
+    description: "Install Ferriq, a quantum simulator in Rust: add the Rust crate to Cargo.toml or build the Python bindings with maturin."
 ---
 
 # Installation
 
-Ferriq ships as a Rust workspace with an optional Python extension. Pick the
-track that matches how you want to use it.
+Ferriq is a Rust workspace with an optional Python extension. Follow the
+section for the language you use.
 
 ## Rust
 
@@ -15,22 +15,30 @@ Add the umbrella crate to your `Cargo.toml`:
 
 ```toml
 [dependencies]
+ferriq = "0.1"
+```
+
+To follow `main` instead, depend on the Git repository:
+
+```toml
+[dependencies]
 ferriq = { git = "https://github.com/glanzz/simq" }
 ```
 
 ```{note}
-Ferriq (formerly SimQ) is not on crates.io or PyPI yet. Depend on the Git
-repository until the first registry release is published.
+Ferriq was called SimQ before. The Python bindings are not on PyPI yet, so
+build them from source as shown below.
 ```
 
-The `ferriq` crate re-exports every subcrate (`ferriq-core`, `ferriq-gates`,
-`ferriq-sim`, `ferriq-state`, `ferriq-compiler`, `ferriq-backend`), so a single
-dependency is all you need.
+The `ferriq` crate re-exports the subcrates (`ferriq-core`, `ferriq-gates`,
+`ferriq-sim`, `ferriq-state`, `ferriq-compiler`), so one dependency is
+enough. The experimental hardware backends in `ferriq-backend` are
+re-exported only with the `experimental-backend` feature.
 
 ### Requirements
 
-- Rust **1.75** or newer (`rustup update` to get the latest stable)
-- No system dependencies: everything builds with `cargo`
+- Rust 1.75 or newer (`rustup update` gets the latest stable)
+- No system dependencies, since everything builds with `cargo`
 
 ### Building from source
 
@@ -42,9 +50,9 @@ cargo test  --workspace --exclude ferriq-py
 ```
 
 ```{note}
-`ferriq-py` is a PyO3 *extension module*; it can only be linked when loaded
-by a Python interpreter, so it is excluded from plain `cargo build`/`cargo
-test` runs and built separately with maturin (see below).
+`ferriq-py` is a PyO3 extension module. It links only when a Python
+interpreter loads it, so plain `cargo build` and `cargo test` runs leave it
+out. Build it with maturin instead, as shown below.
 ```
 
 ## Python
@@ -74,7 +82,7 @@ print(ferriq.__version__)
 
 ### Development install
 
-For working on the bindings themselves (tests, benchmarks, docs tooling):
+To work on the bindings themselves (tests, benchmarks, docs tooling):
 
 ```bash
 cd ferriq-py

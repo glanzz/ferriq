@@ -7,7 +7,10 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 rust-version.workspace = true
-description = "Core types and traits for Ferriq quantum computing SDK"
+description = "Core types and traits for the Ferriq quantum simulator"
+keywords.workspace = true
+categories.workspace = true
+documentation = "https://docs.rs/ferriq-core"
 
 [dependencies]
 num-complex.workspace = true

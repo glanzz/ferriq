@@ -7,7 +7,9 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 rust-version.workspace = true
-description = "Python bindings for Ferriq quantum computing SDK"
+description = "Python bindings for the Ferriq quantum simulator"
+# Shipped to PyPI as a wheel built with maturin, not to crates.io.
+publish = false
 
 [features]
 default = ["ibm-quantum"]
