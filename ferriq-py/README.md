@@ -5,9 +5,24 @@ state-vector quantum simulator written in Rust.
 
 ## Installation
 
-The bindings are not on PyPI yet. Build them from a clone of the repository:
+```bash
+pip install ferriq
+```
+
+Wheels cover Python 3.9 and later on Linux (x86_64 and aarch64), macOS
+(Intel and Apple silicon) and Windows (x64). Other platforms build from the
+source distribution, which needs a Rust toolchain.
+
+To run Qiskit circuits on Ferriq, install the Qiskit extra:
 
 ```bash
+pip install "ferriq[qiskit]"
+```
+
+To build from a clone of the repository instead:
+
+```bash
+cd ferriq-py
 pip install maturin
 maturin develop --release
 ```
@@ -33,7 +48,8 @@ print(result.probabilities)
 - Local simulation with dense and sparse state vectors, plus experimental IBM Quantum backend support
 - Noise channels and hardware noise models
 - Circuit compilation and optimization passes
-- Circuit visualization (ASCII, LaTeX, Bloch sphere, histograms)
+- Circuit visualization: ASCII diagrams, Bloch sphere plots and histograms
+- Qiskit V2 Sampler and Estimator backed by Ferriq (`ferriq.qiskit`); see the [Qiskit guide](https://glanzz.github.io/simq/guide/qiskit.html)
 
 ## Development
 
