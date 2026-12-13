@@ -996,4 +996,80 @@ mod tests {
         assert!((rho[0].re - 1.0).abs() < 1e-10);
         assert!(rho[3].re.abs() < 1e-10);
     }
+
+    // Gates whose matrix is not symmetric (RY, U3, controlled RY) catch a
+    // transposed index in either path, so the sparse and dense paths must
+    // agree on them for every basis input.
+    fn ry_matrix(theta: f64) -> [[Complex64; 2]; 2] {
+        let (c, s) = ((theta / 2.0).cos(), (theta / 2.0).sin());
+        [
+            [Complex64::new(c, 0.0), Complex64::new(-s, 0.0)],
+            [Complex64::new(s, 0.0), Complex64::new(c, 0.0)],
+        ]
+    }
+
+    fn assert_close(a: &[Complex64], b: &[Complex64]) {
+        assert_eq!(a.len(), b.len());
+        for (x, y) in a.iter().zip(b) {
+            assert!((x - y).norm() < 1e-12, "{a:?} != {b:?}");
+        }
+    }
+
+    #[test]
+    fn test_sparse_single_qubit_gate_matches_dense_for_ry() {
+        let m = ry_matrix(0.8);
+        for qubit in 0..2 {
+            for basis in 0..4 {
+                let mut amps = vec![Complex64::new(0.0, 0.0); 4];
+                amps[basis] = Complex64::new(1.0, 0.0);
+                let mut sparse = AdaptiveState::from_amplitudes(2, &amps).unwrap();
+                sparse.force_to_sparse().unwrap();
+                let mut dense = AdaptiveState::from_amplitudes(2, &amps).unwrap();
+                dense.force_to_dense().unwrap();
+                sparse.apply_single_qubit_gate(&m, qubit).unwrap();
+                dense.apply_single_qubit_gate(&m, qubit).unwrap();
+                assert_close(&sparse.to_dense_vec(), &dense.to_dense_vec());
+            }
+        }
+    }
+
+    #[test]
+    fn test_sparse_ry_on_zero_state() {
+        // RY(theta)|0> = cos(theta/2)|0> + sin(theta/2)|1>
+        let mut state = AdaptiveState::new(1).unwrap();
+        assert!(state.is_sparse());
+        state.apply_single_qubit_gate(&ry_matrix(0.8), 0).unwrap();
+        let v = state.to_dense_vec();
+        assert!((v[0].re - 0.4f64.cos()).abs() < 1e-12);
+        assert!((v[1].re - 0.4f64.sin()).abs() < 1e-12);
+    }
+
+    #[test]
+    fn test_sparse_two_qubit_gate_matches_dense_for_controlled_ry() {
+        // Controlled RY in the basis order the dense path uses, with an
+        // extra phase so no entry pattern is symmetric.
+        let r = ry_matrix(1.1);
+        let z = Complex64::new(0.0, 0.0);
+        let o = Complex64::new(1.0, 0.0);
+        let p = Complex64::new(0.0, 1.0);
+        let m = [
+            [o, z, z, z],
+            [z, p, z, z],
+            [z, z, r[0][0], r[0][1]],
+            [z, z, r[1][0], r[1][1]],
+        ];
+        for (q1, q2) in [(0, 1), (1, 0), (0, 2), (2, 1)] {
+            for basis in 0..8 {
+                let mut amps = vec![Complex64::new(0.0, 0.0); 8];
+                amps[basis] = Complex64::new(1.0, 0.0);
+                let mut sparse = AdaptiveState::from_amplitudes(3, &amps).unwrap();
+                sparse.force_to_sparse().unwrap();
+                let mut dense = AdaptiveState::from_amplitudes(3, &amps).unwrap();
+                dense.force_to_dense().unwrap();
+                sparse.apply_two_qubit_gate(&m, q1, q2).unwrap();
+                dense.apply_two_qubit_gate(&m, q1, q2).unwrap();
+                assert_close(&sparse.to_dense_vec(), &dense.to_dense_vec());
+            }
+        }
+    }
 }
