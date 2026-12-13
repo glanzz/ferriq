@@ -84,7 +84,7 @@ The execution engine (adaptive executor, parallel scheduling, kernels,
 checkpointing, telemetry), `Simulator`/`SimulatorConfig`, statistics,
 gradient methods (finite difference, parameter shift, autodiff), classical
 optimizers (L-BFGS, Nelder–Mead), convergence monitoring, and VQE/QAOA
-helpers. Experimental GPU support lives here too.
+helpers. A GPU module is stubbed here but not implemented.
 
 ### `ferriq-backend` — hardware abstraction
 

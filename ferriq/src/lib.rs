@@ -40,7 +40,7 @@
 //! | [`sim`] | `ferriq-sim` | [`Simulator`], VQE/QAOA helpers, gradients |
 //! | [`state`] | `ferriq-state` | State vectors, density matrices, measurement, observables |
 //! | [`compiler`] | `ferriq-compiler` | Circuit optimization passes |
-//! | [`backend`] | `ferriq-backend` | Backend abstraction, transpiler, local simulator backend |
+//! | `backend` | `ferriq-backend` | Experimental: hardware backends, transpiler, routing (feature `experimental-backend`) |
 //!
 //! The most common types are re-exported at the crate root; `use
 //! ferriq::prelude::*;` pulls in everything needed for typical usage,
@@ -55,6 +55,7 @@
 #[global_allocator]
 static GLOBAL_ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
+#[cfg(feature = "experimental-backend")]
 pub use ferriq_backend as backend;
 pub use ferriq_compiler as compiler;
 pub use ferriq_core as core;

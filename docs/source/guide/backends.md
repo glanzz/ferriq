@@ -4,7 +4,14 @@ myst:
     description: "Running Ferriq circuits on real hardware: the QuantumBackend trait, IBM Quantum backend, transpiler, routing, and backend selection."
 ---
 
-# Hardware backends
+# Hardware backends (experimental)
+
+```{warning}
+Experimental. Hardware backends, the transpiler and routing are outside
+Ferriq's stable core, and their APIs may change in any release. From the
+`ferriq` crate, enable them with the `experimental-backend` feature:
+`ferriq = { git = "https://github.com/glanzz/simq", features = ["experimental-backend"] }`.
+```
 
 `ferriq-backend` abstracts over execution targets so the same circuit runs on
 the local simulator or a real quantum computer.
