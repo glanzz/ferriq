@@ -49,6 +49,30 @@ impl QuantumCircuit {
         }
     }
 
+    /// Build a circuit from an OpenQASM 2.0 program
+    ///
+    /// The gates become the circuit; `measure` statements are not kept,
+    /// since [`simulate_with_shots`](Self::simulate_with_shots) measures every
+    /// qubit. Use [`crate::qasm::parse_qasm2`] to get the measurements and
+    /// register layout as well.
+    ///
+    /// ```
+    /// use ferriq::QuantumCircuit;
+    ///
+    /// let qc = QuantumCircuit::from_qasm2(
+    ///     "OPENQASM 2.0; include \"qelib1.inc\"; qreg q[2]; h q[0]; cx q[0], q[1];",
+    /// )
+    /// .unwrap();
+    /// assert_eq!(qc.circuit().len(), 2);
+    /// ```
+    pub fn from_qasm2(source: &str) -> Result<Self, crate::qasm::QasmError> {
+        let program = crate::qasm::parse_qasm2(source)?;
+        Ok(Self {
+            circuit: program.circuit,
+            error: None,
+        })
+    }
+
     /// Create a circuit with pre-allocated capacity for `capacity` operations
     pub fn with_capacity(num_qubits: usize, capacity: usize) -> Self {
         Self {

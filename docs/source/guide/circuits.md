@@ -91,6 +91,34 @@ construct circuits by hand, run validation explicitly — see
 - **Circuit debugger** — step through a circuit gate by gate and inspect
   intermediate states (`ferriq-core/examples/circuit_debugger.rs`)
 
+## Importing OpenQASM 2
+
+Circuits from other SDKs and from benchmark suites such as QASMBench and
+MQT Bench are usually exchanged as OpenQASM 2.0. `ferriq::qasm` reads them:
+
+```rust
+use ferriq::qasm::parse_qasm2_file;
+use ferriq::{Simulator, SimulatorConfig};
+
+let program = parse_qasm2_file("adder_n4.qasm")?;
+let result = Simulator::new(SimulatorConfig::default()).run(&program.circuit)?;
+```
+
+`QasmProgram` also holds the register layout and the program's `measure`
+statements. `QuantumCircuit::from_qasm2(source)` gives you the fluent builder
+directly.
+
+Every gate in `qelib1.inc` is supported. Gates Ferriq implements natively
+(`h`, `cx`, `rz`, `u3`, `ccx`, `rzz`, ...) become that gate, and the rest
+(`cu3`, `c3x`, `rccx`, ...) are expanded from their library definitions, as are
+`gate` definitions in the program itself. Qubits are numbered across `qreg`s
+in declaration order, with qubit 0 as the least significant bit, the same
+convention Qiskit uses.
+
+Not supported yet, and reported as an error with the line number: `reset`,
+classically controlled `if`, gates after a qubit is measured, `opaque` gates,
+`include` of files other than `qelib1.inc`, and OpenQASM 3.
+
 ## Serialization
 
 Circuits serialize to/from JSON via `serde` — see the `serialization`

@@ -131,6 +131,7 @@ optimizers and gradient methods (`vqe_h2_molecule`, `qaoa_maxcut`, ...).
 - **Memory-aware, not just memory-efficient**: a hybrid sparse/dense state representation, and `Simulator::run` derives its qubit cap from actual available memory (`16 x 2^n` bytes per state), refusing an oversized circuit cleanly instead of aborting. Measured cap: 29 qubits on 15 GiB of RAM (see BENCHMARKS.md).
 - **Built-in gradients**: automatic gradient computation for VQE/QAOA-style variational algorithms.
 - **Compile-time gate matrix caching**: common rotation angles resolve in 0-5ns instead of computing a matrix at runtime; see [`ferriq-gates/COMPILE_TIME_CACHING.md`](ferriq-gates/COMPILE_TIME_CACHING.md) for the full design and its accuracy guarantee (cache hits are exact-match only, to 1e-12; never approximated).
+- **Reads OpenQASM 2**: `ferriq::qasm::parse_qasm2` loads circuits written by Qiskit, QASMBench or MQT Bench, with the full `qelib1.inc` gate set. Anything it can't simulate yet (`reset`, `if`, mid-circuit measurement) is a clear error with the line number, never a silently different circuit.
 
 ## Architecture
 
