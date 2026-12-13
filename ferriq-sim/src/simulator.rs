@@ -14,10 +14,10 @@ use crate::{
     statistics::ExecutionStatistics,
 };
 
-/// High-performance quantum circuit simulator
+/// Quantum circuit simulator
 ///
-/// The simulator provides efficient quantum state evolution with automatic
-/// optimization, sparse/dense representation switching, and parallel execution.
+/// The simulator evolves the quantum state, can optimize the circuit first,
+/// switches between sparse and dense storage, and runs in parallel.
 ///
 /// # Example
 ///

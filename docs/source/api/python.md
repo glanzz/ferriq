@@ -30,17 +30,17 @@ details (`help(ferriq.CircuitBuilder)`).
 Gate classes and lowercase factory functions, mirroring the Rust standard
 gate set:
 
-- **Single-qubit**: `HGate`, `XGate`, `YGate`, `ZGate`, `SGate`, `SdgGate`,
+- Single-qubit: `HGate`, `XGate`, `YGate`, `ZGate`, `SGate`, `SdgGate`,
   `TGate`, `TdgGate`, `SXGate`, `SXdgGate`; factories `h(q)`, `x(q)`, ...
-- **Parameterized single-qubit**: `RXGate`, `RYGate`, `RZGate`,
+- Parameterized single-qubit: `RXGate`, `RYGate`, `RZGate`,
   `PhaseGate`, `U3Gate`; factories `rx(q, theta)`, `u3(q, θ, φ, λ)`, ...
-- **Two-qubit**: `CXGate`, `CZGate`, `SwapGate`, `iSwapGate`, `ECRGate`;
+- Two-qubit: `CXGate`, `CZGate`, `SwapGate`, `iSwapGate`, `ECRGate`;
   factories `cx(c, t)`, `swap(a, b)`, ...
-- **Parameterized two-qubit**: `RXXGate`, `RYYGate`, `RZZGate`,
+- Parameterized two-qubit: `RXXGate`, `RYYGate`, `RZZGate`,
   `CPhaseGate`; factories `rxx(a, b, theta)`, `cphase(c, t, theta)`, ...
-- **Three-qubit**: `ToffoliGate`, `FredkinGate`; factories
+- Three-qubit: `ToffoliGate`, `FredkinGate`; factories
   `toffoli(c1, c2, t)`, `fredkin(c, t1, t2)`
-- **Custom**: `CustomGate` / `custom(qubits, matrix, name=None)`, for any
+- Custom: `CustomGate` / `custom(qubits, matrix, name=None)`, for any
   unitary from a NumPy matrix
 
 ## Simulation (`ferriq.simulation`, re-exported at top level)

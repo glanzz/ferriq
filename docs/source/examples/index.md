@@ -1,12 +1,12 @@
 ---
 myst:
   html_meta:
-    description: "Runnable Ferriq examples — Bell states, GHZ, quantum teleportation, VQE for the H2 molecule, QAOA MaxCut, compiler pipelines, and Python scripts."
+    description: "Runnable Ferriq examples: Bell states, GHZ, quantum teleportation, VQE for the H2 molecule, QAOA MaxCut, compiler pipelines, and Python scripts."
 ---
 
 # Examples
 
-Every example below ships in the repository and runs out of the box. Rust
+Every example below is in the repository and runs as is. Rust
 examples run with `cargo run -p <crate> --example <name>`; Python examples
 run with `python <script>` after building the bindings.
 
@@ -76,8 +76,8 @@ fn main() {
 |---------|---------|
 | H₂ molecule ground state | `cargo run -p ferriq-sim --example vqe_h2_molecule` |
 | MaxCut with QAOA | `cargo run -p ferriq-sim --example qaoa_maxcut` |
-| Comprehensive QAOA | `cargo run -p ferriq-sim --example qaoa_comprehensive` |
-| Optimizer comparison (L-BFGS vs Nelder–Mead vs GD) | `cargo run -p ferriq-sim --example optimizer_comparison` |
+| Longer QAOA walkthrough | `cargo run -p ferriq-sim --example qaoa_comprehensive` |
+| Optimizer comparison (L-BFGS vs Nelder-Mead vs GD) | `cargo run -p ferriq-sim --example optimizer_comparison` |
 | Convergence monitoring | `cargo run -p ferriq-sim --example convergence_monitoring` |
 | Gradient method fallback | `cargo run -p ferriq-sim --example gradient_fallback` |
 

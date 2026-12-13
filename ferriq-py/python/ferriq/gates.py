@@ -2,7 +2,7 @@
 Ferriq Gates Module
 =================
 
-This module provides a comprehensive library of quantum gates for the Ferriq framework.
+This module is Ferriq's library of quantum gates.
 All gates are available both as class-based constructors and convenience factory functions.
 
 Gate Categories

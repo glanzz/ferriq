@@ -114,8 +114,8 @@ pub trait DiagonalGate: Gate {
     ///
     /// For a single-qubit diagonal gate, this returns the two complex
     /// values on the diagonal. The gate application becomes:
-    /// - |0⟩ component: multiply by elements[0]
-    /// - |1⟩ component: multiply by elements[1]
+    /// - |0⟩ component: multiply by `elements[0]`
+    /// - |1⟩ component: multiply by `elements[1]`
     fn diagonal_elements(&self) -> [Complex64; 2];
 }
 

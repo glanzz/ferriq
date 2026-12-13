@@ -1,15 +1,15 @@
 ---
 myst:
   html_meta:
-    description: "Ferriq's circuit compiler — gate fusion, commutation, dead-code elimination, template matching, and optimization pipelines for quantum circuits."
+    description: "Ferriq's circuit compiler: gate fusion, commutation, dead-code elimination, template matching, and optimization pipelines for quantum circuits."
 ---
 
 # Circuit compiler
 
-`ferriq-compiler` transforms circuits into more efficient, semantically
-equivalent forms. The simulator can invoke it automatically
-(`SimulatorConfig::with_optimization_level`), or you can run passes
-yourself for full control.
+`ferriq-compiler` rewrites circuits into cheaper forms that give the same
+result. The simulator can run it for you
+(`SimulatorConfig::with_optimization_level`), or you can run the passes
+yourself.
 
 ```{note}
 Optimization passes such as gate fusion are part of the stable core. Gate
@@ -80,7 +80,7 @@ cargo run -p ferriq-compiler --example pipeline_demo
 A pass implements the `OptimizationPass` trait (take a circuit, return a
 transformed circuit plus a "changed" indicator). Look at
 `DeadCodeElimination` or `GateCommutation` in `ferriq-compiler/src/` as
-templates, and add property tests that check semantic equivalence — the
+templates, and add property tests that check semantic equivalence. The
 existing test suites show the pattern (e.g. comparing state vectors before
 and after optimization on random circuits).
 

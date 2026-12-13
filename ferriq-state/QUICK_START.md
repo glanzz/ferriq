@@ -1,4 +1,4 @@
-# SparseState Quick Start Guide
+# SparseState quick start
 
 ## Installation
 
@@ -12,7 +12,7 @@ use ferriq_state::SparseState;
 use num_complex::Complex64;
 ```
 
-## Creating States
+## Creating states
 
 ```rust
 // Initial state |0...0⟩
@@ -26,7 +26,7 @@ let amplitudes = vec![/* 2^n Complex64 */];
 let state = SparseState::from_dense_amplitudes(10, &amplitudes)?;
 ```
 
-## Working with Amplitudes
+## Working with amplitudes
 
 ```rust
 // Get amplitude (returns 0 if not stored)
@@ -42,7 +42,7 @@ state.normalize()?;
 let norm = state.norm();
 ```
 
-## Single-Qubit Gates
+## Single-qubit gates
 
 ```rust
 // Hadamard
@@ -67,7 +67,7 @@ let rx_theta = [
 state.apply_single_qubit_gate(&rx_theta, qubit)?;
 ```
 
-## Two-Qubit Gates
+## Two-qubit gates
 
 ```rust
 // CNOT(control, target)
@@ -103,7 +103,7 @@ let prob = state.measure_and_collapse(qubit, outcome)?;
 let exp = state.expectation_basis(basis_idx)?;
 ```
 
-## Monitoring & Analysis
+## Monitoring and analysis
 
 ```rust
 // Check state properties
@@ -126,7 +126,7 @@ println!("{}", state);  // Short form
 println!("{:?}", state); // Debug form
 ```
 
-## Bell State Example
+## Bell state example
 
 ```rust
 fn bell_state() -> Result<SparseState> {
@@ -151,7 +151,7 @@ fn bell_state() -> Result<SparseState> {
 }
 ```
 
-## Error Handling
+## Error handling
 
 ```rust
 use ferriq_state::StateError;
@@ -165,19 +165,15 @@ match SparseState::new(100) {
 }
 ```
 
-## Performance Tips
+## Performance tips
 
-1. **Sparse is best for**:
-   - Product states (limited entanglement)
-   - Shallow circuits (few gates)
-   - Initial states
+1. Sparse storage works best for product states (little entanglement),
+   shallow circuits with few gates, and initial states.
 
-2. **Monitor density**:
-   - Call `density()` after gates
-   - Convert to dense if > threshold
-   - Thresholds are tunable per use case
+2. Watch the density. Call `density()` after gates and convert to dense
+   once it passes the threshold. The threshold can be tuned for each use.
 
-3. **Batch operations**:
+3. Batch your changes to the amplitudes:
    ```rust
    let mut amps = state.amplitudes_mut();
    // Bulk operations...
@@ -185,13 +181,13 @@ match SparseState::new(100) {
    state.update_density();
    ```
 
-4. **Reuse states**:
+4. Reuse states instead of allocating new ones:
    ```rust
    let mut state = SparseState::new(10)?;
    // Use in loop - avoids reallocation
    ```
 
-## Common Patterns
+## Common patterns
 
 ### Superposition
 ```rust
@@ -201,7 +197,7 @@ for i in 0..(1 << n) {
 }
 ```
 
-### Measurement Loop
+### Measurement loop
 ```rust
 for qubit in 0..n_qubits {
     let (p0, p1) = state.measure_probability(qubit)?;
@@ -210,7 +206,7 @@ for qubit in 0..n_qubits {
 }
 ```
 
-### State Reconstruction
+### State reconstruction
 ```rust
 let dense = state.to_dense();
 // Verify normalization
@@ -220,9 +216,8 @@ assert!((norm - 1.0).abs() < 1e-10);
 
 ## Documentation
 
-- **Detailed API**: See `SPARSE_STATE_API_REFERENCE.md`
-- **Technical Details**: See `SPARSE_STATE_IMPLEMENTATION.md`
-- **Examples**: Run `cargo run --example sparse_state_demo`
+- The full API is in the rustdoc: `cargo doc -p ferriq-state --open`.
+- For a worked example, run `cargo run -p ferriq-state --example sparse_state_demo`.
 
 ## Constants
 
@@ -233,6 +228,4 @@ const NORMALIZE_TOLERANCE: f64 = 1e-10;      // Norm check
 const MAX_QUBITS: usize = 30;                // Memory limit
 ```
 
----
-
-**Ready to use!** Start with `let state = SparseState::new(n)?;` 🚀
+To start, create a state with `let state = SparseState::new(n)?;`.

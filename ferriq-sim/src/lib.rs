@@ -1,16 +1,15 @@
-//! High-performance quantum circuit simulator
+//! Quantum circuit simulator for Ferriq
 //!
-//! This crate provides the core simulation engine for Ferriq, implementing
-//! efficient quantum state evolution with automatic sparse/dense representation
-//! switching and parallel execution.
+//! This crate is Ferriq's simulation engine. It evolves the quantum state,
+//! switches between sparse and dense storage as needed, and runs in parallel.
 //!
 //! # Features
 //!
-//! - **Hybrid state representation**: Automatically switches between sparse and dense
-//! - **Parallel execution**: Multi-threaded gate application for large circuits
-//! - **Integrated compilation**: Applies circuit optimization before execution
-//! - **Flexible configuration**: Tunable thresholds and execution parameters
-//! - **Rich telemetry**: Detailed execution statistics and profiling
+//! - The state switches between sparse and dense storage on its own.
+//! - Gates on large states are applied on several threads.
+//! - Circuits can be optimized before they run.
+//! - Thresholds and execution parameters are configurable.
+//! - Runs can report execution statistics and profiling data.
 //!
 //! # Example
 //!

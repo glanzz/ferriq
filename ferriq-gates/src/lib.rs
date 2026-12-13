@@ -1,24 +1,26 @@
 //! Quantum gate library for Ferriq
 //!
-//! This crate provides standard quantum gate implementations with pre-computed
-//! matrices for optimal performance. All common gate matrices are computed at
-//! compile time using const evaluation.
+//! This crate has the standard quantum gates. The matrices of the common gates
+//! are computed at compile time with const evaluation.
 //!
 //! # Features
 //!
-//! - **Compile-time matrix computation**: Common gates (H, X, Y, Z, CNOT, etc.)
-//!   have their matrices computed at compile time for zero runtime overhead
-//! - **Compile-time caching**: Pre-computed rotation matrices for common angles embedded in binary
-//! - **Type-safe gate interface**: All gates implement the `Gate` trait from `ferriq-core`
-//! - **Parameterized gates**: Support for rotation gates (RX, RY, RZ) and phase gates
-//! - **Standard gate library**: Comprehensive set of commonly used quantum gates
-//! - **Lookup tables**: High-performance lookup tables for small-angle rotations
-//! - **Optimized implementations**: Drop-in optimized versions of rotation gates
-//! - **Multi-level caching**: Universal cache with fallback strategies for maximum performance
+//! - Common gates (H, X, Y, Z, CNOT, ...) have their matrices computed at
+//!   compile time, so they cost nothing at run time.
+//! - Rotation matrices for common angles are computed ahead of time and
+//!   embedded in the binary.
+//! - All gates implement the `Gate` trait from `ferriq-core`.
+//! - Rotation gates (RX, RY, RZ) and phase gates take parameters.
+//! - The library covers the commonly used quantum gates.
+//! - Lookup tables speed up small-angle rotations.
+//! - Faster versions of the rotation gates can replace the standard ones
+//!   without other code changes.
+//! - A universal cache tries each cache level in turn and falls back to
+//!   computing the matrix.
 //!
 //! # Examples
 //!
-//! ## Basic Gate Usage
+//! ## Basic gate usage
 //!
 //! ```
 //! use ferriq_gates::standard::{Hadamard, CNot, RotationX};
@@ -38,10 +40,10 @@
 //! let swap = &matrices::SWAP;
 //! ```
 //!
-//! ## Optimized Small-Angle Rotations
+//! ## Small-angle rotations
 //!
-//! For circuits with many small-angle rotations (common in VQE and QAOA),
-//! use lookup tables for significant performance improvements:
+//! For circuits with many small-angle rotations, which are common in VQE and
+//! QAOA, the lookup tables are faster:
 //!
 //! ```
 //! use ferriq_gates::optimized::{create_global_lookup_table, OptimizedRotationX};

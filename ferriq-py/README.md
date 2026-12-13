@@ -1,9 +1,11 @@
 # ferriq
 
-Python bindings for [Ferriq](https://github.com/glanzz/simq), a high performance
-quantum computing simulator written in Rust.
+Python bindings for [Ferriq](https://github.com/glanzz/simq), an exact
+state-vector quantum simulator written in Rust.
 
 ## Installation
+
+The bindings are not on PyPI yet. Build them from a clone of the repository:
 
 ```bash
 pip install maturin
@@ -28,7 +30,7 @@ print(result.probabilities)
 ## Features
 
 - Circuit construction with standard, parameterized, and custom gates
-- Local simulation (dense and sparse state vectors) and IBM Quantum backend support
+- Local simulation with dense and sparse state vectors, plus experimental IBM Quantum backend support
 - Noise channels and hardware noise models
 - Circuit compilation and optimization passes
 - Circuit visualization (ASCII, LaTeX, Bloch sphere, histograms)
