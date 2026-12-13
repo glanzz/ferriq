@@ -356,8 +356,9 @@ fn test_qaoa_optimizer_layer_wise() {
     assert!(result.is_ok());
     let result = result.unwrap();
     assert!(result.energy.is_finite());
-    // Layer-wise returns FullyConverged
-    assert_eq!(result.status, ConvergenceStatus::FullyConverged);
+    // Two iterations are not enough to converge, and layer-wise now says so
+    assert_eq!(result.status, ConvergenceStatus::MaxIterations);
+    assert_eq!(result.history.len(), result.num_iterations);
 }
 
 #[test]
@@ -780,7 +781,8 @@ fn test_qaoa_layer_wise_two_layers() {
         .optimize(&sim, &obs, &[0.1, 0.2, 0.3, 0.4])
         .unwrap();
     assert!(result.energy.is_finite());
-    assert_eq!(result.status, ConvergenceStatus::FullyConverged);
+    assert_eq!(result.status, ConvergenceStatus::MaxIterations);
+    assert_eq!(result.num_iterations, 4);
 }
 
 #[test]
@@ -798,7 +800,8 @@ fn test_qaoa_layer_wise_gradient_convergence() {
     let mut optimizer = QAOAOptimizer::new(qaoa_circuit, config);
     let result = optimizer.optimize(&sim, &obs, &[0.1, 0.2]).unwrap();
     assert!(result.energy.is_finite());
-    assert_eq!(result.status, ConvergenceStatus::FullyConverged);
+    assert_eq!(result.status, ConvergenceStatus::GradientConverged);
+    assert_eq!(result.num_iterations, 1);
 }
 
 // ============================================================================
