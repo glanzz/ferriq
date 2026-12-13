@@ -134,7 +134,9 @@ counts = FerriqSampler(seed=7).run([qc], shots=1000).result()[0].data.meas.get_c
 This needs Qiskit 1.2 or later (`pip install "ferriq[qiskit]"` once the
 wheels are on PyPI). Parameter sweeps and observable arrays work as they do
 in Qiskit. Measurements must come at the end of the circuit; mid-circuit
-measurement, reset and classical control flow raise an error.
+measurement, reset and classical control flow raise an error. The
+[Qiskit guide](https://glanzz.github.io/simq/guide/qiskit.html) has the
+details and timings against Qiskit's own primitives and Aer.
 
 ## Features
 
@@ -171,7 +173,7 @@ The documentation site is [glanzz.github.io/simq](https://glanzz.github.io/simq/
 | [Installation](https://glanzz.github.io/simq/getting-started/installation.html) | Rust crate setup and Python bindings via maturin |
 | [Quickstart (Rust)](https://glanzz.github.io/simq/getting-started/quickstart-rust.html) | A first circuit, simulated |
 | [Quickstart (Python)](https://glanzz.github.io/simq/getting-started/quickstart-python.html) | The same in Python |
-| [User guide](https://glanzz.github.io/simq/guide/circuits.html) | Circuits, simulation, VQE/QAOA, compiler, noise, experimental backends |
+| [User guide](https://glanzz.github.io/simq/guide/circuits.html) | Circuits, simulation, VQE/QAOA, using Ferriq from Qiskit, compiler, noise, experimental backends |
 | [Examples](https://glanzz.github.io/simq/examples/) | A list of every runnable example in the workspace |
 | [Architecture](https://glanzz.github.io/simq/architecture/) | How the eight crates fit together |
 | [Contributing](https://glanzz.github.io/simq/contributing/) | Dev setup, testing, and the PR workflow |
