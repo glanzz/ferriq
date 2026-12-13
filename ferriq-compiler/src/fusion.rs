@@ -787,7 +787,7 @@ fn compose_block_matrix(
 ///
 /// If `cache` is provided, consults it for this circuit's block
 /// *structure* (never matrix values) keyed by
-/// [`crate::cache::CircuitFingerprint`] before re-running
+/// [`crate::cache::CircuitFingerprint::structural`] before re-running
 /// [`find_fusion_blocks`] — see `fusion_cache` module docs for why this is
 /// exact, not approximate, across repeated compiles of a same-shaped
 /// circuit with different gate parameters (e.g. a VQE/QAOA outer loop).
@@ -798,7 +798,7 @@ fn fuse_multi_qubit_blocks(
 ) -> Result<Circuit> {
     let blocks: Arc<Vec<FusionBlock>> = match cache {
         Some(cache) => {
-            let fingerprint = crate::cache::CircuitFingerprint::compute(circuit);
+            let fingerprint = crate::cache::CircuitFingerprint::structural(circuit);
             if let Some(cached) = cache.get(fingerprint) {
                 cached
             } else {
