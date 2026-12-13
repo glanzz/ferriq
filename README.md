@@ -110,6 +110,32 @@ let energy = |theta: f64| {
 loop. `ferriq-sim/examples/` has longer workflows with the built-in
 optimizers and gradient methods, such as `vqe_h2_molecule` and `qaoa_maxcut`.
 
+### From Qiskit
+
+The Python package has drop-in versions of Qiskit's V2 primitives. Code
+that uses `StatevectorSampler` or `StatevectorEstimator` switches to Ferriq
+by changing the class it creates:
+
+```python
+from qiskit import QuantumCircuit
+from qiskit.quantum_info import SparsePauliOp
+from ferriq.qiskit import FerriqEstimator, FerriqSampler
+
+qc = QuantumCircuit(2)
+qc.h(0)
+qc.cx(0, 1)
+
+evs = FerriqEstimator().run([(qc, SparsePauliOp("ZZ"))]).result()[0].data.evs
+
+qc.measure_all()
+counts = FerriqSampler(seed=7).run([qc], shots=1000).result()[0].data.meas.get_counts()
+```
+
+This needs Qiskit 1.2 or later (`pip install "ferriq[qiskit]"` once the
+wheels are on PyPI). Parameter sweeps and observable arrays work as they do
+in Qiskit. Measurements must come at the end of the circuit; mid-circuit
+measurement, reset and classical control flow raise an error.
+
 ## Features
 
 - Speed you can check. Every benchmark number above comes from `./benchmarks/run.sh`.
