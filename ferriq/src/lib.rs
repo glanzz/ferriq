@@ -40,6 +40,7 @@
 //! | [`sim`] | `ferriq-sim` | [`Simulator`], VQE/QAOA helpers, gradients |
 //! | [`state`] | `ferriq-state` | State vectors, density matrices, measurement, observables |
 //! | [`compiler`] | `ferriq-compiler` | Circuit optimization passes |
+//! | [`qasm`] | `ferriq` | OpenQASM 2.0 import ([`qasm::parse_qasm2`]) |
 //! | `backend` | `ferriq-backend` | Experimental: hardware backends, transpiler, routing (feature `experimental-backend`) |
 //!
 //! The most common types are re-exported at the crate root; `use
@@ -64,6 +65,7 @@ pub use ferriq_sim as sim;
 pub use ferriq_state as state;
 
 mod circuit;
+pub mod qasm;
 
 pub use circuit::QuantumCircuit;
 
