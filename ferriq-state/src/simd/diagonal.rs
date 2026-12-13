@@ -56,7 +56,9 @@ pub fn apply_diagonal_gate_scalar(
 /// This is optimal for small stride values where cache locality is critical.
 ///
 /// # Safety
-/// Requires SSE2 CPU support.
+/// Requires SSE2 CPU support. `state` must hold
+/// exactly `2^num_qubits` amplitudes and `qubit` must be below `num_qubits`;
+/// the kernel indexes `state` with raw pointers and does not check either.
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "sse2")]
 #[inline]
@@ -135,7 +137,9 @@ pub unsafe fn apply_diagonal_gate_sse2(
 /// Optimal for large stride values where SIMD throughput is more important than cache.
 ///
 /// # Safety
-/// Requires AVX2 CPU support.
+/// Requires AVX2 CPU support. `state` must hold
+/// exactly `2^num_qubits` amplitudes and `qubit` must be below `num_qubits`;
+/// the kernel indexes `state` with raw pointers and does not check either.
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx2")]
 #[inline]
@@ -290,6 +294,8 @@ pub fn apply_diagonal_gate_optimized(
     qubit: usize,
     num_qubits: usize,
 ) {
+    super::assert_state_shape(state.len(), &[qubit], num_qubits);
+
     // For large state vectors, use parallel processing
     if num_qubits >= PARALLEL_THRESHOLD && rayon::current_num_threads() > 1 {
         apply_diagonal_gate_parallel(state, diagonal, qubit, num_qubits);

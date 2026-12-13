@@ -35,7 +35,7 @@ pub fn apply_three_qubit_dense(
     parallel_threshold: usize,
 ) -> Result<()> {
     let n = state.len();
-    let num_qubits = (n as f64).log2() as usize;
+    let num_qubits = super::state_num_qubits(n)?;
 
     for &q in &[qubit1, qubit2, qubit3] {
         if q >= num_qubits {

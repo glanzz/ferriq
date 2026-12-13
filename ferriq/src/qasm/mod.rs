@@ -54,6 +54,23 @@
 //! - `opaque` gates (they have no definition to simulate)
 //! - `include` of any file other than `qelib1.inc`
 //! - OpenQASM 3
+//!
+//! # Untrusted input
+//!
+//! The importer is safe to run on files you did not write. It never reads any
+//! file but the one you pass (`include` accepts only the built-in
+//! `qelib1.inc`), and it rejects programs that would take unbounded memory or
+//! time with a [`QasmError`] instead of crashing:
+//!
+//! - more than [`MAX_QUBITS`] qubits or [`MAX_CLBITS`] classical bits
+//! - more than [`MAX_OPERATIONS`] gates once every definition is expanded, or
+//!   more than [`MAX_GATE_EXPANSIONS`] gate expansions in total (a few nested
+//!   definitions can otherwise ask for 2^60 gates)
+//! - parameter expressions nested more than [`MAX_EXPRESSION_DEPTH`] deep or
+//!   larger than [`MAX_EXPRESSION_NODES`] terms
+//!
+//! Simulating the circuit has limits of its own: `Simulator::run` refuses a
+//! circuit with more qubits than the available memory can hold.
 
 mod lexer;
 mod parser;
@@ -63,6 +80,21 @@ use std::path::Path;
 use std::sync::Arc;
 
 use ferriq_core::{Circuit, QubitId};
+
+/// The most qubits, over all `qreg` declarations, that a program may declare.
+pub const MAX_QUBITS: usize = 1 << 16;
+/// The most classical bits, over all `creg` declarations, that a program may declare.
+pub const MAX_CLBITS: usize = 1 << 16;
+/// The most gates a program may expand to.
+pub const MAX_OPERATIONS: usize = 4_000_000;
+/// The most gate expansions (uses of any gate, at any level of a definition)
+/// that reading a program may take.
+pub const MAX_GATE_EXPANSIONS: usize = 50_000_000;
+/// The deepest a parameter expression may nest, counting parentheses, unary
+/// signs, function calls and powers.
+pub const MAX_EXPRESSION_DEPTH: usize = 64;
+/// The most operators, function calls and signs one parameter expression may hold.
+pub const MAX_EXPRESSION_NODES: usize = 1024;
 
 /// A circuit read from an OpenQASM 2.0 program, with its register layout and
 /// measurements.
@@ -535,5 +567,112 @@ mod tests {
         assert_eq!(program.circuit.len(), 2);
         std::fs::remove_file(&path).unwrap();
         std::fs::remove_dir(&dir).unwrap();
+    }
+
+    // Hostile input: each of these used to crash the process (stack overflow or
+    // a failed allocation) or run without bound. Now each is a clean error.
+
+    #[test]
+    fn rejects_registers_past_the_qubit_and_bit_limits() {
+        let e = error_of("OPENQASM 2.0;\nqreg q[1000000000000];\n");
+        assert!(e.message.contains("65536 qubits"), "{e}");
+        let e = error_of("OPENQASM 2.0;\nqreg a[60000];\nqreg b[6000];\n");
+        assert!(e.message.contains("register 'b'"), "{e}");
+        let e = error_of("OPENQASM 2.0;\ncreg c[100000];\n");
+        assert!(e.message.contains("classical bits"), "{e}");
+        // Exactly at the limit is fine
+        let p = parse_qasm2(&format!("OPENQASM 2.0;\nqreg q[{MAX_QUBITS}];\n")).unwrap();
+        assert_eq!(p.circuit.num_qubits(), MAX_QUBITS);
+    }
+
+    #[test]
+    fn rejects_deeply_nested_expressions() {
+        let parens = format!(
+            "OPENQASM 2.0;\nqreg q[1];\nU({}0{},0,0) q[0];\n",
+            "(".repeat(100_000),
+            ")".repeat(100_000)
+        );
+        assert!(error_of(&parens).message.contains("nested more than"));
+        let signs = format!("OPENQASM 2.0;\nqreg q[1];\nU({}1,0,0) q[0];\n", "-".repeat(100_000));
+        assert!(error_of(&signs).message.contains("nested more than"));
+        let powers = format!("OPENQASM 2.0;\nqreg q[1];\nU(2{},0,0) q[0];\n", "^2".repeat(100_000));
+        assert!(error_of(&powers).message.contains("nested more than"));
+        let calls = format!(
+            "OPENQASM 2.0;\nqreg q[1];\nU({}0{},0,0) q[0];\n",
+            "sin(".repeat(100_000),
+            ")".repeat(100_000)
+        );
+        assert!(error_of(&calls).message.contains("nested more than"));
+        // Moderate nesting still works
+        let ok = format!(
+            "OPENQASM 2.0;\nqreg q[1];\nU({}pi{},0,0) q[0];\n",
+            "(".repeat(30),
+            ")".repeat(30)
+        );
+        parse_qasm2(&ok).unwrap();
+    }
+
+    #[test]
+    fn rejects_huge_expressions() {
+        let chain = format!("OPENQASM 2.0;\nqreg q[1];\nU(1{},0,0) q[0];\n", "+1".repeat(100_000));
+        assert!(error_of(&chain).message.contains("operations"));
+        let in_definition = format!(
+            "OPENQASM 2.0;\nqreg q[1];\ngate g(t) a {{ U(t{},0,0) a; }}\n",
+            "*t".repeat(100_000)
+        );
+        assert!(error_of(&in_definition).message.contains("operations"));
+        // The count restarts for each expression
+        let many = format!(
+            "OPENQASM 2.0;\nqreg q[1];\nU(1{0},1{0},1{0}) q[0];\n",
+            "+1".repeat(MAX_EXPRESSION_NODES)
+        );
+        parse_qasm2(&many).unwrap();
+    }
+
+    fn doubling_definitions(innermost: &str, levels: usize) -> String {
+        let mut src = format!("OPENQASM 2.0;\nqreg q[1];\ngate g0 a {{ {innermost} }}\n");
+        for i in 1..levels {
+            src += &format!("gate g{i} a {{ g{0} a; g{0} a; }}\n", i - 1);
+        }
+        src += &format!("g{} q[0];\n", levels - 1);
+        src
+    }
+
+    #[test]
+    fn rejects_definitions_that_expand_to_too_many_gates() {
+        let e = error_of(&doubling_definitions("U(0,0,0) a;", 40));
+        assert!(
+            e.message
+                .contains(&format!("more than {MAX_OPERATIONS} gates")),
+            "{e}"
+        );
+        // Definitions that expand to nothing still count
+        let e = error_of(&doubling_definitions("", 40));
+        assert!(e.message.contains("expand more than"), "{e}");
+        // A modest version of the same thing is fine
+        let p = parse_qasm2(&doubling_definitions("U(0,0,0) a;", 10)).unwrap();
+        assert_eq!(p.circuit.len(), 512);
+    }
+
+    #[test]
+    fn rejects_broadcasts_past_the_gate_limit() {
+        let mut src = String::from("OPENQASM 2.0;\nqreg q[65536];\n");
+        for _ in 0..(MAX_OPERATIONS / 65536 + 1) {
+            src += "U(0,0,0) q;\n";
+        }
+        assert!(error_of(&src).message.contains("gates"));
+    }
+
+    #[test]
+    fn only_the_built_in_library_can_be_included() {
+        for path in [
+            "../../etc/passwd",
+            "/etc/passwd",
+            "qelib1.inc/../x",
+            "QELIB1.INC",
+        ] {
+            let e = error_of(&format!("OPENQASM 2.0;\ninclude \"{path}\";\n"));
+            assert!(e.message.contains("only qelib1.inc is built in"), "{path}: {e}");
+        }
     }
 }
