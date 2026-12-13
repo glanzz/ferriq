@@ -47,34 +47,41 @@ Using factory functions::
     
 Using gate classes::
 
-    from ferriq.gates import HGate, CNOTGate
+    from ferriq.gates import HGate, CXGate
     
     h = HGate()
     cnot = CXGate(control=0, target=1)
 """
 
-from .._ferriq import (
-    # Single-qubit gates
-    HGate, XGate, YGate, ZGate,
-    SGate, SdgGate, TGate, TdgGate,
-    SXGate, SXdgGate,
-    
-    # Parameterized single-qubit gates
-    RXGate, RYGate, RZGate, PhaseGate, U3Gate,
-    
-    # Two-qubit gates
-    CXGate, CZGate,
-    SwapGate, iSwapGate, ECRGate,
-    
-    # Parameterized two-qubit gates
-    RXXGate, RYYGate, RZZGate, CPhaseGate,
-    
-    # Three-qubit gates
-    ToffoliGate, FredkinGate,
-    
-    # Custom gates
-    CustomGate,
-)
+from ._ferriq import gates as _rust_gates
+
+HGate = _rust_gates.HGate
+XGate = _rust_gates.XGate
+YGate = _rust_gates.YGate
+ZGate = _rust_gates.ZGate
+SGate = _rust_gates.SGate
+SdgGate = _rust_gates.SdgGate
+TGate = _rust_gates.TGate
+TdgGate = _rust_gates.TdgGate
+SXGate = _rust_gates.SXGate
+SXdgGate = _rust_gates.SXdgGate
+RXGate = _rust_gates.RXGate
+RYGate = _rust_gates.RYGate
+RZGate = _rust_gates.RZGate
+PhaseGate = _rust_gates.PhaseGate
+U3Gate = _rust_gates.U3Gate
+CXGate = _rust_gates.CXGate
+CZGate = _rust_gates.CZGate
+SwapGate = _rust_gates.SwapGate
+iSwapGate = _rust_gates.iSwapGate
+ECRGate = _rust_gates.ECRGate
+RXXGate = _rust_gates.RXXGate
+RYYGate = _rust_gates.RYYGate
+RZZGate = _rust_gates.RZZGate
+CPhaseGate = _rust_gates.CPhaseGate
+ToffoliGate = _rust_gates.ToffoliGate
+FredkinGate = _rust_gates.FredkinGate
+CustomGate = _rust_gates.CustomGate
 
 # Factory functions for convenience
 def h(qubit):
