@@ -65,6 +65,29 @@ jobs:
       - name: Run doc tests
         run: cargo test --doc --verbose --workspace --exclude simq-py
 
+  test-default-features:
+    # Catches tests that only compile with optional features turned on, so a
+    # plain `cargo test` works for new contributors.
+    name: Test (default features, Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-default-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Run tests
+        run: cargo test --workspace --exclude simq-py
+
   coverage:
     name: Code Coverage
     runs-on: ubuntu-latest

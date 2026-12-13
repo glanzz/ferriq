@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://glanzz.github.io/simq/
+    about: Guides, examples and the API overview
+  - name: Security report
+    url: https://github.com/glanzz/simq/security/advisories/new
+    about: Report a vulnerability privately

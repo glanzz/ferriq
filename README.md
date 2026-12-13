@@ -32,8 +32,14 @@ This isn't cherry-picked. The suite also loses one workload (deep QFT at 16 qubi
 
 ```toml
 [dependencies]
-simq = "0.1"
+simq = { git = "https://github.com/glanzz/simq" }
 ```
+
+> **Note:** the `simq` name on crates.io and PyPI belongs to unrelated
+> projects, so `cargo add simq` or `pip install simq` will not install this
+> SDK. Until a registry release is published, depend on the Git repository
+> as shown above, and build the Python bindings with maturin (see
+> [Installation](https://glanzz.github.io/simq/getting-started/installation.html)).
 
 ```rust
 use simq::QuantumCircuit;
@@ -106,7 +112,7 @@ optimizers and gradient methods (`vqe_h2_molecule`, `qaoa_maxcut`, ...).
   builder.qubit(5).unwrap_err(); // qubit 5 doesn't exist, caught immediately
   ```
 - **Memory-aware, not just memory-efficient**: a hybrid sparse/dense state representation, and `Simulator::run` derives its qubit cap from actual available memory (`16 x 2^n` bytes per state), refusing an oversized circuit cleanly instead of aborting. Measured cap: 29 qubits on 15 GiB of RAM (see BENCHMARKS.md).
-- **Hardware ready**: the same circuit code runs on the simulator or against IBM Quantum / AWS Braket backends.
+- **Hardware ready**: the same circuit code runs on the simulator or against IBM Quantum through Qiskit Runtime (AWS Braket is planned).
 - **Built-in gradients**: automatic gradient computation for VQE/QAOA-style variational algorithms.
 - **Compile-time gate matrix caching**: common rotation angles resolve in 0-5ns instead of computing a matrix at runtime; see [`simq-gates/COMPILE_TIME_CACHING.md`](simq-gates/COMPILE_TIME_CACHING.md) for the full design and its accuracy guarantee (cache hits are exact-match only, to 1e-12; never approximated).
 
@@ -139,19 +145,20 @@ Rust API reference: [docs.rs/simq](https://docs.rs/simq) (or `cargo doc --worksp
 
 ## Contributing
 
-We welcome contributions! Please see the [contributing guide](https://glanzz.github.io/simq/contributing/) for development setup, coding standards, and the PR workflow.
+We welcome contributions! Start with [CONTRIBUTING.md](CONTRIBUTING.md), then the full [contributing guide](https://glanzz.github.io/simq/contributing/) for coding standards and the PR workflow. Issues labelled [good first issue](https://github.com/glanzz/simq/labels/good%20first%20issue) are a good place to begin. Please follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ### Development Setup
 
 ```bash
 # Clone the repository
+git clone https://github.com/glanzz/simq.git
 cd simq
 
-# Build the project
-cargo build
+# Build the project (simq-py is built separately with maturin)
+cargo build --workspace --exclude simq-py
 
 # Run tests
-cargo test
+cargo test --workspace --exclude simq-py
 
 # Run benchmarks
 cargo bench
@@ -190,13 +197,6 @@ SimQ is inspired by:
 
 ## Citation
 
-If you use SimQ in your research, please cite:
-
-```bibtex
-@software{simq2024,
-  title = {SimQ: High-Performance Quantum Computing SDK in Rust},
-  author = {SimQ Contributors},
-  year = {2024},
-  url = {https://github.com/glanzz/simq}
-}
-```
+If you use SimQ in your research, please cite it using the metadata in
+[CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button gives
+APA and BibTeX).

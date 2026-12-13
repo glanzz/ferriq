@@ -15,8 +15,8 @@ version = "0.1.0"
 edition = "2021"
 authors = ["SimQ Contributors"]
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/yourusername/simq"
-homepage = "https://github.com/yourusername/simq"
+repository = "https://github.com/glanzz/simq"
+homepage = "https://glanzz.github.io/simq/"
 rust-version = "1.75"
 
 [workspace.dependencies]

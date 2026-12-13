@@ -4,9 +4,8 @@
 //! different backends, including:
 //! - Local simulators (built-in)
 //! - IBM Quantum (via Qiskit Runtime API)
-//! - AWS Braket
-//! - Azure Quantum
-//! - Other cloud providers
+//!
+//! AWS Braket and Azure Quantum backends are planned but not implemented yet.
 //!
 //! # Architecture
 //!
