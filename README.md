@@ -151,7 +151,7 @@ We welcome contributions! Start with [CONTRIBUTING.md](CONTRIBUTING.md), then th
 ```bash
 # Clone the repository
 git clone https://github.com/glanzz/simq.git
-cd ferriq
+cd simq
 
 # Build the project (ferriq-py is built separately with maturin)
 cargo build --workspace --exclude ferriq-py

@@ -36,7 +36,7 @@ dependency is all you need.
 
 ```bash
 git clone https://github.com/glanzz/simq.git
-cd ferriq
+cd simq
 cargo build --workspace --exclude ferriq-py
 cargo test  --workspace --exclude ferriq-py
 ```
@@ -54,7 +54,7 @@ crate and are built with [maturin](https://www.maturin.rs/):
 
 ```bash
 git clone https://github.com/glanzz/simq.git
-cd ferriq/ferriq-py
+cd simq/ferriq-py
 
 # Create and activate a virtual environment (recommended)
 python -m venv .venv

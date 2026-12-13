@@ -24,7 +24,7 @@ merged PR.
 
 ```bash
 git clone https://github.com/glanzz/simq.git
-cd ferriq
+cd simq
 
 # Build everything except the Python extension
 cargo build --workspace --exclude ferriq-py
