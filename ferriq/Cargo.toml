@@ -8,6 +8,10 @@ repository.workspace = true
 homepage.workspace = true
 rust-version.workspace = true
 description = "High-performance quantum computing SDK in Rust"
+keywords.workspace = true
+categories.workspace = true
+documentation = "https://docs.rs/ferriq"
+readme = "../README.md"
 
 [dependencies]
 ferriq-core.workspace = true

@@ -8,6 +8,9 @@ repository.workspace = true
 homepage.workspace = true
 rust-version.workspace = true
 description = "Quantum gate library for Ferriq"
+keywords.workspace = true
+categories.workspace = true
+documentation = "https://docs.rs/ferriq-gates"
 
 [dependencies]
 ferriq-core.workspace = true

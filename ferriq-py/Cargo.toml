@@ -8,6 +8,8 @@ repository.workspace = true
 homepage.workspace = true
 rust-version.workspace = true
 description = "Python bindings for Ferriq quantum computing SDK"
+# Shipped to PyPI as a wheel built with maturin, not to crates.io.
+publish = false
 
 [features]
 default = ["ibm-quantum"]

@@ -8,6 +8,9 @@ repository.workspace = true
 homepage.workspace = true
 rust-version.workspace = true
 description = "High-performance quantum simulator for Ferriq"
+keywords.workspace = true
+categories.workspace = true
+documentation = "https://docs.rs/ferriq-sim"
 
 [dependencies]
 ferriq-core.workspace = true
