@@ -77,12 +77,13 @@ raises `ValueError`.
 
 Each circuit is transpiled once to the gates Ferriq's Python builder
 supports (h, x, y, z, s, t, rx, ry, rz, cx, cz, swap) with optimization
-level 0, so the gate sequence is kept as written. Each parameter set is then
-bound to the translated circuit and Ferriq computes the final state vector.
-The sampler draws shots from that state's probabilities. The estimator
-evaluates the observable on the state with
-`qiskit.quantum_info.Statevector`. Global phase is dropped, which changes
-neither counts nor expectation values.
+level 0. Each parameter set is then bound to the translated circuit, and
+Ferriq's simulator fuses neighbouring gates and computes the final state
+vector, with the GIL released. The sampler draws shots from that state's
+probabilities. The estimator takes each Pauli term's expectation value from
+the state in Rust, and simulates each parameter set once for all the
+observables paired with it. Global phase is dropped, which changes neither
+counts nor expectation values.
 
 Ferriq uses the same bit order as Qiskit: qubit 0 is the least significant
 bit, so bitstrings and Pauli labels read the same way on both.
@@ -118,30 +119,32 @@ Estimator, seconds per `run()` call (lower is better):
 
 | Qubits | Ferriq | StatevectorEstimator | Aer EstimatorV2 |
 |-------:|-------:|---------------------:|----------------:|
-| 8 | 0.010 | 0.026 | 0.009 |
-| 12 | 0.022 | 0.047 | 0.024 |
-| 16 | 0.147 | 0.647 | 0.117 |
-| 20 | 2.18 | 9.47 | 1.07 |
+| 8 | 0.006 | 0.022 | 0.009 |
+| 12 | 0.016 | 0.050 | 0.031 |
+| 16 | 0.067 | 0.740 | 0.093 |
+| 20 | 0.659 | 12.4 | 1.12 |
 
 Sampler, seconds per `run()` call (lower is better):
 
 | Qubits | Ferriq | StatevectorSampler | Aer SamplerV2 |
 |-------:|-------:|-------------------:|--------------:|
-| 8 | 0.008 | 0.043 | 0.014 |
-| 12 | 0.015 | 0.169 | 0.026 |
-| 16 | 0.111 | 3.61 | 0.080 |
-| 20 | 1.87 | 90.4 | 0.745 |
+| 8 | 0.008 | 0.041 | 0.014 |
+| 12 | 0.024 | 0.177 | 0.027 |
+| 16 | 0.057 | 4.09 | 0.099 |
+| 20 | 0.439 | 93.3 | 1.17 |
 
-Against Qiskit's reference primitives, Ferriq is 2.2 to 4.4 times faster
-for the estimator and 5 to 48 times faster for the sampler. Against Aer,
-Ferriq is about even up to 12 qubits and slower from 16 qubits on: at 20
-qubits Aer takes about half the time for the estimator and 40 percent of
-the time for the sampler. For circuits of 16 qubits or more, Aer is faster
-today.
+In this run Ferriq was 3 to 19 times faster than Qiskit's reference
+estimator and 5 to 212 times faster than its reference sampler. Against Aer
+it was 1.4 to 1.9 times faster for the estimator and 1.1 to 2.7 times
+faster for the sampler. Ferriq applies gate fusion and multi-threaded
+kernels, and computes Pauli expectation values in Rust without copying the
+state into Python.
 
 Machine: 4-core Intel Xeon at 2.30 GHz, Linux x86_64, Python 3.13.18,
 Qiskit 2.6.3, qiskit-aer 0.18.4, NumPy 2.5.5, Ferriq 0.1.0 built with
-Rust 1.100.1 in release mode. Run on 13 December 2026.
+Rust 1.100.1 in release mode. Run on 13 December 2026. Times for the same
+library varied by up to 60 percent between runs on this shared machine,
+so compare columns within one table.
 
 To reproduce:
 

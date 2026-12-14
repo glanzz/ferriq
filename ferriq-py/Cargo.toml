@@ -37,6 +37,7 @@ ferriq-compiler = { path = "../ferriq-compiler" }
 num-complex.workspace = true
 # ndarray.workspace = true
 parking_lot.workspace = true
+rayon.workspace = true
 rand = "0.8"
 
 [dev-dependencies]

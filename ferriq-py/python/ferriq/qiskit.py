@@ -140,6 +140,36 @@ def _final_state(simulator: Simulator, bound: QuantumCircuit) -> np.ndarray:
     return np.asarray(simulator.run(_build(bound)).state_vector)
 
 
+def _pauli_masks(label: str) -> tuple[int, int] | None:
+    """X and Z bit masks for a Pauli label such as "XIZ" (qubit 0 is the last
+    character). Returns None for a label with any other character."""
+    x_mask = 0
+    z_mask = 0
+    for qubit, char in enumerate(reversed(label)):
+        if char == "X":
+            x_mask |= 1 << qubit
+        elif char == "Z":
+            z_mask |= 1 << qubit
+        elif char == "Y":
+            x_mask |= 1 << qubit
+            z_mask |= 1 << qubit
+        elif char != "I":
+            return None
+    return x_mask, z_mask
+
+
+def _expectation(result, observable: dict, num_qubits: int) -> complex:
+    """<psi|O|psi> for an observable given as {Pauli label: coefficient}."""
+    labels = list(observable)
+    coeffs = np.array([observable[label] for label in labels], dtype=complex)
+    masks = [_pauli_masks(label) for label in labels]
+    if num_qubits <= 63 and all(mask is not None for mask in masks):
+        values = result.pauli_expectations([m[0] for m in masks], [m[1] for m in masks])
+        return complex(np.dot(coeffs, values))
+    operator = SparsePauliOp(labels, coeffs)
+    return complex(Statevector(np.asarray(result.state_vector)).expectation_value(operator))
+
+
 def _final_measurement_map(circuit: QuantumCircuit) -> dict[int, int]:
     """Map each classical bit index to the qubit measured into it at the end."""
     active_qubits = set(range(circuit.num_qubits))
@@ -296,22 +326,25 @@ class FerriqEstimator(BaseEstimatorV2):
         circuits, observables = np.broadcast_arrays(bound_circuits, pub.observables)
 
         # The same bound circuit can appear many times after broadcasting
-        # against several observables, so keep each final state once.
-        states: dict[int, Statevector] = {}
-        evs = np.zeros(circuits.shape, dtype=np.float64)
-        stds = np.zeros(circuits.shape, dtype=np.float64)
+        # against several observables, so simulate each one once and take all
+        # of its expectation values while its state is in hand.
+        groups: dict[int, tuple[QuantumCircuit, list[tuple[int, ...]]]] = {}
         for index in np.ndindex(*circuits.shape):
             bound = circuits[index]
-            key = id(bound)
-            if key not in states:
-                states[key] = Statevector(_final_state(self._simulator, bound))
-            paulis, coeffs = zip(*observables[index].items())
-            value = np.real_if_close(states[key].expectation_value(SparsePauliOp(paulis, coeffs)))
-            if pub.precision != 0:
-                if not np.isreal(value):
-                    raise ValueError("The operator is not Hermitian, so noise cannot be added")
-                value = rng.normal(value, pub.precision)
-            evs[index] = np.real(value)
+            groups.setdefault(id(bound), (bound, []))[1].append(index)
+
+        evs = np.zeros(circuits.shape, dtype=np.float64)
+        stds = np.zeros(circuits.shape, dtype=np.float64)
+        num_qubits = pub.circuit.num_qubits
+        for bound, indices in groups.values():
+            result = self._simulator.run(_build(bound))
+            for index in indices:
+                value = np.real_if_close(_expectation(result, observables[index], num_qubits))
+                if pub.precision != 0:
+                    if not np.isreal(value):
+                        raise ValueError("The operator is not Hermitian, so noise cannot be added")
+                    value = rng.normal(value, pub.precision)
+                evs[index] = np.real(value)
 
         return PubResult(
             DataBin(evs=evs, stds=stds, shape=evs.shape),
