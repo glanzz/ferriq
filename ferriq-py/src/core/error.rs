@@ -70,10 +70,10 @@ impl IntoPyErr for QuantumError {
 
 /// Register exception types with the Python module
 pub fn register_exceptions(py: Python, m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add("QuantumException", py.get_type_bound::<QuantumException>())?;
-    m.add("InvalidQubitError", py.get_type_bound::<InvalidQubitError>())?;
-    m.add("InvalidGateError", py.get_type_bound::<InvalidGateError>())?;
-    m.add("InvalidParameterError", py.get_type_bound::<InvalidParameterError>())?;
-    m.add("CircuitError", py.get_type_bound::<CircuitError>())?;
+    m.add("QuantumException", py.get_type::<QuantumException>())?;
+    m.add("InvalidQubitError", py.get_type::<InvalidQubitError>())?;
+    m.add("InvalidGateError", py.get_type::<InvalidGateError>())?;
+    m.add("InvalidParameterError", py.get_type::<InvalidParameterError>())?;
+    m.add("CircuitError", py.get_type::<CircuitError>())?;
     Ok(())
 }

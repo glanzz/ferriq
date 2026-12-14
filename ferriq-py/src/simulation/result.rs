@@ -50,7 +50,7 @@ impl PySimulationResult {
     #[getter]
     fn state_vector<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<Complex64>> {
         let dense_vec = self.state.to_dense_vec();
-        PyArray1::from_vec_bound(py, dense_vec)
+        PyArray1::from_vec(py, dense_vec)
     }
 
     #[getter]
@@ -63,7 +63,7 @@ impl PySimulationResult {
             probs.push(self.state.get_probability(i).unwrap_or(0.0));
         }
 
-        Ok(PyArray1::from_vec_bound(py, probs))
+        Ok(PyArray1::from_vec(py, probs))
     }
 
     /// Expectation values of Pauli strings on the final state.
@@ -104,14 +104,14 @@ impl PySimulationResult {
                 &owned
             },
         };
-        let values: Vec<Complex64> = py.allow_threads(|| {
+        let values: Vec<Complex64> = py.detach(|| {
             x_masks
                 .iter()
                 .zip(&z_masks)
                 .map(|(&x, &z)| pauli_expectation(amplitudes, x as usize, z as usize))
                 .collect()
         });
-        Ok(PyArray1::from_vec_bound(py, values))
+        Ok(PyArray1::from_vec(py, values))
     }
 }
 

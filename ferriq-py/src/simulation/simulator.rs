@@ -7,7 +7,7 @@ use pyo3::prelude::*;
 use rand::Rng;
 use std::collections::HashMap;
 
-#[pyclass(name = "SimulatorConfig")]
+#[pyclass(from_py_object, name = "SimulatorConfig")]
 #[derive(Clone)]
 pub struct PySimulatorConfig {
     pub shots: usize,
@@ -63,7 +63,7 @@ impl PySimulator {
             let engine = &self.engine;
             let inner = &circuit.inner;
             let result = py
-                .allow_threads(|| engine.run(inner))
+                .detach(|| engine.run(inner))
                 .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string()))?;
             return Ok(PySimulationResult {
                 state: result.state,

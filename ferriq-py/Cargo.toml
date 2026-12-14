@@ -6,7 +6,8 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-rust-version.workspace = true
+# pyo3 0.30 needs Rust 1.85, newer than the rest of the workspace.
+rust-version = "1.85"
 description = "Python bindings for the Ferriq quantum simulator"
 # Shipped to PyPI as a wheel built with maturin, not to crates.io.
 publish = false
@@ -21,8 +22,8 @@ crate-type = ["cdylib"]
 
 [dependencies]
 # PyO3 for Python bindings
-pyo3 = { version = "0.21", features = ["extension-module", "abi3-py39", "num-complex"] }
-numpy = "0.21"
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py39", "num-complex"] }
+numpy = "0.30"
 
 # Ferriq crates (minimal set for Phase 0)
 ferriq-core = { path = "../ferriq-core" }

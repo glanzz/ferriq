@@ -25,8 +25,8 @@ pub struct PyBackendResult {
 impl PyBackendResult {
     /// Get measurement counts as a dictionary
     #[getter]
-    fn counts(&self, py: Python) -> PyResult<PyObject> {
-        let dict = PyDict::new_bound(py);
+    fn counts(&self, py: Python) -> PyResult<Py<PyAny>> {
+        let dict = PyDict::new(py);
         for (state, count) in &self.inner.counts {
             dict.set_item(state, count)?;
         }
@@ -46,9 +46,9 @@ impl PyBackendResult {
     }
 
     /// Get probabilities (normalized counts)
-    fn probabilities(&self, py: Python) -> PyResult<PyObject> {
+    fn probabilities(&self, py: Python) -> PyResult<Py<PyAny>> {
         let probs = self.inner.probabilities();
-        let dict = PyDict::new_bound(py);
+        let dict = PyDict::new(py);
         for (state, prob) in probs {
             dict.set_item(state, prob)?;
         }
@@ -164,7 +164,7 @@ impl PyBackendType {
 }
 
 /// Local simulator backend configuration
-#[pyclass(name = "LocalSimulatorConfig")]
+#[pyclass(from_py_object, name = "LocalSimulatorConfig")]
 #[derive(Clone)]
 pub struct PyLocalSimulatorConfig {
     inner: LocalSimulatorConfig,
@@ -273,7 +273,7 @@ impl PyLocalSimulatorBackend {
         shots: usize,
     ) -> PyResult<PyBackendResult> {
         // Release GIL during computation
-        let result = py.allow_threads(|| {
+        let result = py.detach(|| {
             self.inner
                 .execute(circuit.inner(), shots)
                 .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string()))
@@ -343,7 +343,7 @@ impl PyLocalSimulatorBackend {
 
 /// IBM Quantum backend configuration
 #[cfg(feature = "ibm-quantum")]
-#[pyclass(name = "IBMConfig")]
+#[pyclass(from_py_object, name = "IBMConfig")]
 #[derive(Clone)]
 pub struct PyIBMConfig {
     inner: IBMConfig,
@@ -432,7 +432,7 @@ impl PyIBMQuantumBackend {
         shots: usize,
     ) -> PyResult<PyBackendResult> {
         // Release GIL during execution (includes waiting)
-        let result = py.allow_threads(|| {
+        let result = py.detach(|| {
             self.inner
                 .execute(circuit.inner(), shots)
                 .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string()))
@@ -465,7 +465,7 @@ impl PyIBMQuantumBackend {
     /// Get job result
     fn get_result(&self, py: Python, job_id: &str) -> PyResult<PyBackendResult> {
         // Release GIL during potentially long wait
-        let result = py.allow_threads(|| {
+        let result = py.detach(|| {
             self.inner
                 .get_result(job_id)
                 .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string()))
