@@ -167,3 +167,52 @@ def test_to_ferriq_needs_bound_parameters():
     qc.rx(Parameter("t"), 0)
     with pytest.raises(ValueError, match="Bind"):
         to_ferriq(qc)
+
+
+def random_bound_ansatz(num_qubits, reps, seed):
+    qc = ansatz(num_qubits, reps)
+    rng = np.random.default_rng(seed)
+    return qc.assign_parameters(rng.uniform(-np.pi, np.pi, qc.num_parameters))
+
+
+@pytest.mark.parametrize("num_qubits", [3, 15])
+def test_pauli_expectations_match_statevector(num_qubits):
+    # 15 qubits takes the parallel path in Rust; 3 takes the serial one.
+    from ferriq.qiskit import _pauli_masks
+    from qiskit.quantum_info import Pauli
+
+    qc = random_bound_ansatz(num_qubits, 2, seed=num_qubits)
+    result = ferriq.Simulator().run(to_ferriq(qc))
+    reference = Statevector(qc)
+    rng = np.random.default_rng(0)
+    labels = ["I" * num_qubits, "Y" * num_qubits] + [
+        "".join(rng.choice(list("IXYZ"), num_qubits)) for _ in range(20)
+    ]
+    masks = [_pauli_masks(label) for label in labels]
+    values = result.pauli_expectations([m[0] for m in masks], [m[1] for m in masks])
+    for label, value in zip(labels, values):
+        expected = reference.expectation_value(Pauli(label))
+        assert value == pytest.approx(expected, abs=1e-12), label
+
+
+def test_pauli_expectations_reject_bad_masks():
+    result = ferriq.Simulator().run(to_ferriq(bell()))
+    with pytest.raises(ValueError):
+        result.pauli_expectations([1 << 2], [0])
+    with pytest.raises(ValueError):
+        result.pauli_expectations([1], [0, 0])
+
+
+def test_estimator_matches_statevector_at_14_qubits():
+    qc = ansatz(14, 2)
+    terms = [("ZZ", [i, i + 1], 1.0) for i in range(13)] + [("Y", [i], 0.3) for i in range(14)]
+    observable = SparsePauliOp.from_sparse_list(terms, num_qubits=14)
+    params = np.random.default_rng(4).uniform(-np.pi, np.pi, (3, qc.num_parameters))
+    ours = FerriqEstimator().run([(qc, observable, params)]).result()[0].data.evs
+    ref = StatevectorEstimator().run([(qc, observable, params)]).result()[0].data.evs
+    np.testing.assert_allclose(ours, ref, atol=1e-10)
+
+
+def test_simulator_runs_an_empty_circuit():
+    state = ferriq_state(QuantumCircuit(2))
+    np.testing.assert_allclose(state, [1, 0, 0, 0])

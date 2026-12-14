@@ -41,6 +41,9 @@ impl PySimulatorConfig {
 #[pyclass(name = "Simulator")]
 pub struct PySimulator {
     config: PySimulatorConfig,
+    /// Runs noiseless circuits with gate fusion and the parallel kernels.
+    /// Kept between calls so its fusion cache helps parameter sweeps.
+    engine: ferriq_sim::Simulator,
 }
 
 #[pymethods]
@@ -49,10 +52,23 @@ impl PySimulator {
     #[pyo3(signature = (config=None))]
     fn new(config: Option<PySimulatorConfig>) -> Self {
         let config = config.unwrap_or_else(|| PySimulatorConfig::new(1024, None, None));
-        Self { config }
+        let engine = ferriq_sim::Simulator::new(ferriq_sim::SimulatorConfig::default());
+        Self { config, engine }
     }
 
-    fn run(&self, circuit: &PyCircuit) -> PyResult<PySimulationResult> {
+    fn run(&self, py: Python<'_>, circuit: &PyCircuit) -> PyResult<PySimulationResult> {
+        // Without noise the final state does not depend on random draws, so
+        // the optimizing simulator can run it, with the GIL released.
+        if self.config.noise_model.is_none() && !circuit.inner.is_empty() {
+            let engine = &self.engine;
+            let inner = &circuit.inner;
+            let result = py
+                .allow_threads(|| engine.run(inner))
+                .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string()))?;
+            return Ok(PySimulationResult {
+                state: result.state,
+            });
+        }
         self.run_single_shot(circuit)
     }
 
