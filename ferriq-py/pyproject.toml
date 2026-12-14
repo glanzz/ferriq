@@ -1,5 +1,5 @@
 [build-system]
-requires = ["maturin>=1.0,<2.0"]
+requires = ["maturin>=1.9,<2.0"]
 build-backend = "maturin"
 
 [project]
@@ -7,8 +7,9 @@ name = "ferriq"
 version = "0.1.0"
 description = "Python bindings for Ferriq, an exact state-vector quantum simulator written in Rust"
 readme = "README.md"
-requires-python = ">=3.8"
-license = { text = "MIT OR Apache-2.0" }
+requires-python = ">=3.9"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 authors = [
     { name = "Ferriq Contributors" }
 ]
@@ -21,16 +22,12 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Programming Language :: Rust",
     "Programming Language :: Python :: Implementation :: CPython",
-    "Programming Language :: Python :: Implementation :: PyPy",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.8",
     "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
-    "License :: OSI Approved :: MIT License",
-    "License :: OSI Approved :: Apache Software License",
 ]
 dependencies = [
     "numpy>=1.20",
@@ -55,7 +52,7 @@ dev = [
     "jupyter>=1.0",
 ]
 all = [
-    "ferriq[visualization,dev]",
+    "ferriq[visualization,qiskit]",
 ]
 
 [project.urls]
@@ -63,6 +60,7 @@ Homepage = "https://github.com/glanzz/simq"
 Documentation = "https://glanzz.github.io/simq/"
 Repository = "https://github.com/glanzz/simq"
 "Bug Tracker" = "https://github.com/glanzz/simq/issues"
+Changelog = "https://github.com/glanzz/simq/blob/main/CHANGELOG.md"
 
 [tool.maturin]
 features = ["pyo3/extension-module"]
@@ -81,12 +79,12 @@ testpaths = ["tests"]
 
 [tool.black]
 line-length = 100
-target-version = ['py38', 'py39', 'py310', 'py311', 'py312']
+target-version = ['py39', 'py310', 'py311', 'py312', 'py313']
 include = '\.pyi?$'
 
 [tool.ruff]
 line-length = 100
-target-version = "py38"
+target-version = "py39"
 
 [tool.ruff.lint]
 select = [
@@ -103,7 +101,7 @@ ignore = [
 ]
 
 [tool.mypy]
-python_version = "3.8"
+python_version = "3.9"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = true

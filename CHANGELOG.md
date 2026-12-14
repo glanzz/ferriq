@@ -7,6 +7,17 @@ may change the public API.
 
 ## [Unreleased]
 
+### Added
+
+- The `ferriq` Python package is set up for PyPI: wheels for Linux, macOS
+  and Windows on Python 3.9 and later, a source distribution, and a
+  workflow that publishes both when a version tag is pushed.
+
+### Changed
+
+- The Python package needs Python 3.9 or later (it said 3.8, which was not
+  tested).
+
 ## [0.1.0]
 
 The first release on crates.io.
