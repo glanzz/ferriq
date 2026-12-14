@@ -18,6 +18,11 @@ ibm-quantum = []
 [lib]
 name = "ferriq"
 crate-type = ["cdylib"]
+# This is the PyO3 extension module shipped to PyPI as a wheel, and its lib name
+# collides with the `ferriq` library crate when running `cargo doc` across the
+# workspace. The documented library is the `ferriq` crate, so exclude this one
+# from rustdoc to resolve the output-path collision.
+doc = false
 
 [dependencies]
 # PyO3 for Python bindings
