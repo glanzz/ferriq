@@ -18,6 +18,14 @@ may change the public API.
 - The Python package needs Python 3.9 or later (it said 3.8, which was not
   tested).
 
+### Fixed
+
+- Layer-wise QAOA optimization reported `GradientConverged` when any one
+  layer converged, even if a later layer ran out of iterations. It now
+  reports `GradientConverged` only when every layer converged, and
+  `MaxIterations` otherwise.
+- The API docs build with no rustdoc warnings, and CI now fails on new ones.
+
 ## [0.1.0]
 
 The first release on crates.io.

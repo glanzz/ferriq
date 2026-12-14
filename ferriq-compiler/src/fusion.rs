@@ -4,11 +4,11 @@
 //! single composite gate to reduce the number of full-state passes the
 //! simulator has to make. Two algorithms are implemented:
 //!
-//! - [`find_fusion_chains`] — the original algorithm: fuses adjacent
+//! - `find_fusion_chains` — the original algorithm: fuses adjacent
 //!   *single-qubit* gates on the *same wire* into a 2x2 matrix. Always used
 //!   when `circuit.num_qubits()` is below `FusionConfig::parallel_threshold_qubits`
 //!   (default 18) or `FusionConfig::max_block_width <= 1`.
-//! - [`find_fusion_blocks`] — a greedy, single-forward-pass, width-bounded
+//! - `find_fusion_blocks` — a greedy, single-forward-pass, width-bounded
 //!   frontier merge that fuses adjacent gates spanning *multiple* qubits
 //!   into one block (up to `FusionConfig::max_block_width` qubits). Only
 //!   used above the qubit-count gate above, since multi-qubit fusion only
@@ -102,7 +102,7 @@ pub struct FusionConfig {
     pub max_block_width: usize,
 
     /// Circuit qubit count below which fusion always uses the legacy
-    /// single-qubit chain path ([`find_fusion_chains`]) regardless of
+    /// single-qubit chain path (`find_fusion_chains`) regardless of
     /// `max_block_width` (default: 18). Matches `ferriq-sim`'s
     /// `ExecutionConfig`/`SimulatorConfig` `parallel_threshold` default of
     /// `1 << 18` amplitudes / 18 qubits (see
@@ -134,7 +134,7 @@ pub struct FusionConfig {
     /// distance > 1 — e.g. QFT's controlled-phase ladder) exceeds
     /// `long_range_gate_multiplier * num_qubits` (default: 1.0).
     ///
-    /// *Why this signal:* the legacy chain path ([`find_fusion_chains`])
+    /// *Why this signal:* the legacy chain path (`find_fusion_chains`)
     /// only ever fuses adjacent *single*-qubit gates on one wire, so it
     /// fuses nothing at all in a circuit built almost entirely from 2-qubit
     /// gates — exactly QFT's shape, and the documented cause of this
