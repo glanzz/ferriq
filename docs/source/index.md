@@ -204,6 +204,7 @@ guide/simulation
 guide/observables-vqe
 guide/qiskit
 guide/gates-caching
+guide/comparison
 guide/compiler
 guide/noise
 guide/backends
