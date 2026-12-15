@@ -169,11 +169,7 @@ jobs:
         run: cargo deny check licenses sources bans
 
       - name: Run security audit
-        # RUSTSEC-2025-0020 / RUSTSEC-2026-0177: pyo3 0.21.2, used only by
-        # the optional ferriq-py Python bindings crate (built separately via
-        # maturin, excluded from the Rust checks above). Upgrading pyo3 to
-        # >=0.29 is a breaking change to ferriq-py's API tracked separately.
-        run: cargo audit --ignore RUSTSEC-2025-0020 --ignore RUSTSEC-2026-0177
+        run: cargo audit
 
   # docs:
   #   name: Documentation

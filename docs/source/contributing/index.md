@@ -16,8 +16,8 @@ pull request.
 
 - Rust 1.75 or newer. Install it with [rustup](https://rustup.rs/), then run
   `rustup component add rustfmt clippy`.
-- Python 3.9 or newer and [maturin](https://www.maturin.rs/), only if you
-  work on the Python bindings.
+- Python 3.9 or newer, [maturin](https://www.maturin.rs/) and Rust 1.85 or
+  newer, only if you work on the Python bindings.
 - There are no other system dependencies.
 
 ### Clone and build

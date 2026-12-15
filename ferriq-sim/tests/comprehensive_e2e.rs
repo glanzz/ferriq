@@ -778,8 +778,8 @@ fn multi_qubit_fusion_matches_unoptimized_above_threshold() {
     assert_states_close(&optimized.state.to_dense_vec(), &unoptimized.state.to_dense_vec(), 1e-9);
 }
 
-/// Below the fusion-width gate (16 qubits, matching BENCHMARKS.md's largest
-/// published row), optimized and unoptimized runs must still agree — this
+/// Below the fusion-width gate (16 qubits), optimized and unoptimized runs
+/// must still agree — this
 /// doesn't prove the <16q *code path* is untouched (that's
 /// `ferriq-compiler`'s own `test_below_threshold_dispatches_to_legacy_path_exactly`),
 /// but it does confirm the qubit-count gate doesn't introduce an

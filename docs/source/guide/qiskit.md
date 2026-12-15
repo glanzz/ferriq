@@ -1,7 +1,7 @@
 ---
 myst:
   html_meta:
-    description: "Run Qiskit circuits on Ferriq with FerriqSampler and FerriqEstimator, Qiskit V2 primitives backed by Ferriq's simulator, with limits and timings."
+    description: "Run Qiskit circuits on Ferriq with FerriqSampler and FerriqEstimator, Qiskit V2 primitives backed by Ferriq's simulator, and their limits."
 ---
 
 # Using Ferriq from Qiskit
@@ -98,62 +98,3 @@ bit, so bitstrings and Pauli labels read the same way on both.
   are not used by these classes.
 - The state vector has to fit in memory: 2^n complex numbers, 16 MiB at
   20 qubits and 16 GiB at 30.
-
-## Speed compared with Qiskit's primitives
-
-`benchmarks/qiskit_primitives.py` times one `run()` call on each primitive
-with the same input:
-
-- Circuit: RY and RZ on every qubit followed by a CX chain, three times,
-  then a final RY and RZ layer.
-- 8 parameter sets per call.
-- Estimator observable: the sum of Z⊗Z on neighbouring qubits plus 0.5 times
-  the sum of X on every qubit.
-- Sampler: every qubit measured, 1024 shots per parameter set.
-- Each time is the median of 5 calls after one warm-up call.
-
-Before timing, the script checks every estimator's values against
-`Statevector` to 1e-10 and stops if one is off.
-
-Estimator, seconds per `run()` call (lower is better):
-
-| Qubits | Ferriq | StatevectorEstimator | Aer EstimatorV2 |
-|-------:|-------:|---------------------:|----------------:|
-| 8 | 0.006 | 0.022 | 0.009 |
-| 12 | 0.016 | 0.050 | 0.031 |
-| 16 | 0.067 | 0.740 | 0.093 |
-| 20 | 0.659 | 12.4 | 1.12 |
-
-Sampler, seconds per `run()` call (lower is better):
-
-| Qubits | Ferriq | StatevectorSampler | Aer SamplerV2 |
-|-------:|-------:|-------------------:|--------------:|
-| 8 | 0.008 | 0.041 | 0.014 |
-| 12 | 0.024 | 0.177 | 0.027 |
-| 16 | 0.057 | 4.09 | 0.099 |
-| 20 | 0.439 | 93.3 | 1.17 |
-
-In this run Ferriq was 3 to 19 times faster than Qiskit's reference
-estimator and 5 to 212 times faster than its reference sampler. Against Aer
-it was 1.4 to 1.9 times faster for the estimator and 1.1 to 2.7 times
-faster for the sampler. Ferriq applies gate fusion and multi-threaded
-kernels, and computes Pauli expectation values in Rust without copying the
-state into Python.
-
-Machine: 4-core Intel Xeon at 2.30 GHz, Linux x86_64, Python 3.13.18,
-Qiskit 2.6.3, qiskit-aer 0.18.4, NumPy 2.5.5, Ferriq 0.1.0 built with
-Rust 1.100.1 in release mode. Run on 13 December 2026. Times for the same
-library varied by up to 60 percent between runs on this shared machine,
-so compare columns within one table.
-
-To reproduce:
-
-```bash
-pip install "ferriq[qiskit]" qiskit-aer
-python benchmarks/qiskit_primitives.py
-python benchmarks/qiskit_primitives.py --json results.json
-```
-
-The script skips Aer if it is not installed. Times depend on the machine and
-on the number of threads each library uses, so compare numbers from the same
-run.

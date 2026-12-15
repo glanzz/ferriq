@@ -257,7 +257,7 @@ impl StabilizerTableau {
     /// return the resulting bitstring as `Vec<bool>` (index `q` -> qubit
     /// `q`, matching this crate's amplitude-index convention). Not a `u64`
     /// bitmask: this backend's entire reason to exist is qubit counts well
-    /// past 64 (see BENCHMARKS.md's ~30-qubit statevector wall), so a
+    /// past 64 (a dense statevector stops at about 30 qubits), so a
     /// 64-bit return type would defeat its own purpose.
     pub fn measure_all(&mut self, rng: &mut impl Rng) -> Vec<bool> {
         (0..self.n)
@@ -424,8 +424,7 @@ mod tests {
 
     #[test]
     fn ghz_sampling_matches_uniform_two_outcome_distribution() {
-        // Mirrors ferriq::bench_workloads::ghz_circuit's structure: this is
-        // the exact shape the benchmark suite's Clifford GHZ workload uses.
+        // An H followed by a CNOT chain: the standard Clifford GHZ circuit.
         let n = 10;
         let mut circuit = qc(n);
         circuit

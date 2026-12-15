@@ -17,6 +17,10 @@ may change the public API.
 
 - The Python package needs Python 3.9 or later (it said 3.8, which was not
   tested).
+- The Python bindings use PyO3 0.30 (was 0.21). This fixes the two PyO3
+  security advisories, RUSTSEC-2025-0020 and RUSTSEC-2026-0177. Building the
+  bindings from source now needs Rust 1.85 or newer. The Rust crates still
+  build with Rust 1.75.
 
 ### Fixed
 

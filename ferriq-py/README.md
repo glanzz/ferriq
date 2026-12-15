@@ -11,7 +11,7 @@ pip install ferriq
 
 Wheels cover Python 3.9 and later on Linux (x86_64 and aarch64), macOS
 (Intel and Apple silicon) and Windows (x64). Other platforms build from the
-source distribution, which needs a Rust toolchain.
+source distribution, which needs Rust 1.85 or newer.
 
 To run Qiskit circuits on Ferriq, install the Qiskit extra:
 
