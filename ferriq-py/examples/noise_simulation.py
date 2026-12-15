@@ -12,9 +12,10 @@ def create_test_circuit(n_qubits):
     """Create a test circuit with multiple gate layers."""
     builder = ferriq.CircuitBuilder(n_qubits)
     
-    # Layer 1: Hadamard
-    for i in range(n_qubits):
-        builder.h(i)
+    # Layer 1: Hadamard on the first qubit. With the CNOT chain this makes a
+    # GHZ state, so the ideal counts are only all-zeros and all-ones and any
+    # other outcome comes from noise.
+    builder.h(0)
     
     # Layer 2: CNOT chain
     for i in range(n_qubits - 1):
@@ -49,49 +50,53 @@ def main():
     print(f"State vector (first 4): {ideal_result.state_vector[:4]}")
     print(f"Measurement counts: {ideal_counts}")
     
-    # Noisy simulation - Depolarizing noise
+    # Noisy simulation - two-qubit gate error
     print("\n" + "="*50)
-    print("NOISY SIMULATION (Depolarizing Channel)")
+    print("NOISY SIMULATION (two-qubit gate error)")
     print("="*50)
-    
-    noise_model = ferriq.HardwareNoiseModel()
-    
-    # Add depolarizing noise to CNOT gates (typically the noisiest)
-    depol_channel = ferriq.DepolarizingChannel(0.05)  # 5% error rate
-    noise_model.add_gate_error("cx", depol_channel)
-    
-    print("Noise model: 5% depolarizing error on CNOT gates")
-    
+
+    # A noise model describes one device with a fixed number of qubits. It
+    # starts with default error rates, which you can change per qubit and
+    # per qubit pair.
+    noise_model = ferriq.HardwareNoiseModel(n_qubits)
+
+    # Make the CNOTs noisier: 95% fidelity on each pair the circuit uses
+    for i in range(n_qubits - 1):
+        noise_model.set_two_qubit_gate(i, i + 1, fidelity=0.95, duration_us=0.3)
+
+    print("Noise model: 95% fidelity on CNOT gates")
+
     noisy_config = ferriq.SimulatorConfig(noise_model=noise_model, shots=n_shots)
     noisy_sim = ferriq.Simulator(noisy_config)
-    
+
     noisy_counts = noisy_sim.run_with_shots(circuit, shots=n_shots)
     print(f"Measurement counts: {noisy_counts}")
-    
-    # Noisy simulation - Amplitude Damping
+
+    # Noisy simulation - readout error
     print("\n" + "="*50)
-    print("NOISY SIMULATION (Amplitude Damping)")
+    print("NOISY SIMULATION (readout error)")
     print("="*50)
-    
-    noise_model2 = ferriq.HardwareNoiseModel()
-    amp_damp = ferriq.AmplitudeDamping(0.1)  # 10% amplitude damping
-    noise_model2.add_gate_error("cx", amp_damp)
-    
-    print("Noise model: 10% amplitude damping on CNOT gates")
-    
+
+    noise_model2 = ferriq.HardwareNoiseModel(n_qubits)
+    for i in range(n_qubits):
+        # 5% chance to read a 0 as 1, and 8% to read a 1 as 0
+        noise_model2.set_readout_error(i, p01=0.05, p10=0.08)
+
+    print("Noise model: 5% and 8% readout error on every qubit")
+
     noisy_config2 = ferriq.SimulatorConfig(noise_model=noise_model2, shots=n_shots)
     noisy_sim2 = ferriq.Simulator(noisy_config2)
-    
+
     noisy_counts2 = noisy_sim2.run_with_shots(circuit, shots=n_shots)
     print(f"Measurement counts: {noisy_counts2}")
-    
+
     # Compare distributions
     print("\n" + "="*50)
     print("COMPARISON")
     print("="*50)
     
     all_states = set(ideal_counts.keys()) | set(noisy_counts.keys()) | set(noisy_counts2.keys())
-    print(f"{'State':<10} {'Ideal':<10} {'Depol':<10} {'AmpDamp':<10}")
+    print(f"{'State':<10} {'Ideal':<10} {'Gate':<10} {'Readout':<10}")
     print("-" * 40)
     
     for state in sorted(all_states)[:8]:  # Show first 8 states

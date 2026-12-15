@@ -55,13 +55,20 @@ Attach a hardware noise model to make simulations realistic:
 ```python
 import ferriq
 
-noise_model = ferriq.HardwareNoiseModel()
-noise_model.add_gate_error("cx", ferriq.DepolarizingChannel(0.01))
+# A noise model for a 2-qubit device. It starts with default error rates,
+# which you can change per qubit and per qubit pair.
+noise_model = ferriq.HardwareNoiseModel(2)
+noise_model.set_two_qubit_gate(0, 1, fidelity=0.99, duration_us=0.3)
+noise_model.set_readout_error(0, p01=0.02, p10=0.03)
 
-config = ferriq.SimulatorConfig(noise_model=noise_model, shots=1000)
+config = ferriq.SimulatorConfig(noise_model=noise_model, shots=1000, seed=7)
 simulator = ferriq.Simulator(config)
-result = simulator.run(circuit)
+counts = simulator.run_with_shots(circuit, shots=1000)
 ```
+
+The model must have at least as many qubits as the circuit. For a
+ready-made device, use one of the presets such as
+`ferriq.HardwareNoiseModel.ibm_falcon_5q()`.
 
 See the [noise guide](../guide/noise.md) for the full set of channels
 (depolarizing, amplitude damping, phase damping, ...).

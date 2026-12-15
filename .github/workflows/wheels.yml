@@ -26,6 +26,9 @@ on:
       - "ferriq*/**"
       - "Cargo.toml"
       - ".github/workflows/wheels.yml"
+      # The wheel tests also run the Python code in the docs and README.
+      - "docs/source/**/*.md"
+      - "README.md"
   push:
     branches: [ main ]
     tags: [ "v*" ]
