@@ -54,7 +54,6 @@ html_short_title = "Ferriq"
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
 html_favicon = "_static/favicon.svg"
-html_logo = "_static/logo.svg"
 
 # Canonical base URL of the deployed site (GitHub Pages). Required by
 # sphinx-sitemap and used to emit <link rel="canonical"> tags — both matter
@@ -71,13 +70,65 @@ html_theme_options = {
     "source_repository": "https://github.com/glanzz/simq",
     "source_branch": "main",
     "source_directory": "docs/source/",
+    # One accent colour (teal) on neutral greys. Light and dark values are
+    # kept at a contrast ratio of at least 4.5:1 for text.
     "light_css_variables": {
-        "color-brand-primary": "#6d28d9",
-        "color-brand-content": "#6d28d9",
+        "color-brand-primary": "#00756a",
+        "color-brand-content": "#00756a",
+        "color-brand-visited": "#00756a",
+        "color-link--hover": "#005a52",
+        "color-foreground-primary": "#161616",
+        "color-foreground-secondary": "#525252",
+        "color-foreground-muted": "#6f6f6f",
+        "color-background-primary": "#ffffff",
+        "color-background-secondary": "#f4f4f4",
+        "color-background-hover": "#e8e8e8",
+        "color-background-border": "#e0e0e0",
+        "color-sidebar-background": "#f4f4f4",
+        "color-sidebar-background-border": "#e0e0e0",
+        "color-sidebar-caption-text": "#161616",
+        "color-sidebar-link-text": "#393939",
+        "color-sidebar-link-text--top-level": "#393939",
+        "color-sidebar-item-background--current": "#e0e0e0",
+        "color-sidebar-item-background--hover": "#e8e8e8",
+        "color-sidebar-search-background": "#ffffff",
+        "color-toc-title-text": "#161616",
+        "color-toc-item-text": "#525252",
+        "color-toc-item-text--active": "#161616",
+        "color-code-background": "#f4f4f4",
+        "color-inline-code-background": "#f4f4f4",
+        "color-admonition-background": "#f4f4f4",
+        "color-table-header-background": "#f4f4f4",
+        "color-card-border": "#e0e0e0",
     },
     "dark_css_variables": {
-        "color-brand-primary": "#a78bfa",
-        "color-brand-content": "#a78bfa",
+        "color-brand-primary": "#3ccfbd",
+        "color-brand-content": "#3ccfbd",
+        "color-brand-visited": "#3ccfbd",
+        "color-link--hover": "#7ee3d6",
+        "color-foreground-primary": "#f4f4f4",
+        "color-foreground-secondary": "#c6c6c6",
+        "color-foreground-muted": "#a8a8a8",
+        "color-background-primary": "#161616",
+        "color-background-secondary": "#262626",
+        "color-background-hover": "#333333",
+        "color-background-border": "#393939",
+        "color-sidebar-background": "#1f1f1f",
+        "color-sidebar-background-border": "#393939",
+        "color-sidebar-caption-text": "#f4f4f4",
+        "color-sidebar-link-text": "#c6c6c6",
+        "color-sidebar-link-text--top-level": "#c6c6c6",
+        "color-sidebar-item-background--current": "#393939",
+        "color-sidebar-item-background--hover": "#333333",
+        "color-sidebar-search-background": "#262626",
+        "color-toc-title-text": "#f4f4f4",
+        "color-toc-item-text": "#c6c6c6",
+        "color-toc-item-text--active": "#f4f4f4",
+        "color-code-background": "#262626",
+        "color-inline-code-background": "#262626",
+        "color-admonition-background": "#262626",
+        "color-table-header-background": "#262626",
+        "color-card-border": "#393939",
     },
     "footer_icons": [
         {

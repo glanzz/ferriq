@@ -1,0 +1,13 @@
+{#- Replaces Furo's sidebar brand: a small mark beside the project name and a
+    one-line description, in place of one large logo image. The mark has a
+    light and a dark version so it follows the theme toggle. -#}
+<a class="sidebar-brand" href="{{ pathto(master_doc) }}">
+  <span class="sidebar-logo-container">
+    <img class="sidebar-logo only-light" src="{{ pathto('_static/logo-light.svg', 1) }}" alt="" width="32" height="32"/>
+    <img class="sidebar-logo only-dark" src="{{ pathto('_static/logo-dark.svg', 1) }}" alt="" width="32" height="32"/>
+  </span>
+  <span class="sidebar-brand-text">
+    <span class="sidebar-brand-name">{{ project }}</span>
+    <span class="sidebar-brand-tagline">Quantum simulator in Rust</span>
+  </span>
+</a>
