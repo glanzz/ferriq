@@ -21,13 +21,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Linux on every run, macOS on pull requests only. GitHub's macOS
-        # machines are sometimes unavailable for hours, and a job cancelled
-        # for that reason would mark main as failing.
-        # macOS is pinned to macos-15 (Apple silicon, a standard runner that
-        # is free for public repositories) rather than macos-latest, so the
-        # image only changes when we change it here.
-        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest", "macos-15"]') || fromJSON('["ubuntu-latest"]') }}
+        # Linux only. GitHub's free macOS machines were unavailable for hours
+        # at a time in December 2026, which held up pull requests and marked
+        # main as failing, so the project does not test on macOS in CI.
+        os: [ubuntu-latest]
         rust: [stable]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
