@@ -75,6 +75,11 @@ jobs:
 
   macos:
     name: macOS ${{ matrix.target }}
+    # Skipped on pushes to main. GitHub's macOS machines are sometimes
+    # unavailable for hours, and a job cancelled for that reason would mark
+    # main as failing. Pull requests, release tags and manual runs still
+    # build the macOS wheels.
+    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/')
     runs-on: macos-latest
     strategy:
       fail-fast: false
