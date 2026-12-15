@@ -105,7 +105,7 @@ fn create_o3_compiler() -> Compiler {
 /// [`create_compiler`] — a separate, explicitly-named entry point, per this
 /// crate's own bar for the technique ("keep it opt-in until it matches or
 /// beats the current fixed-point pipeline on the full cross-validated
-/// suite," see BENCHMARKS.md). Runs equality saturation *after* the other
+/// suite"). Runs equality saturation *after* the other
 /// O3 passes so it operates on whatever single-qubit chains commutation/
 /// template-matching/fusion left behind, then those passes' fixed point is
 /// re-checked (`CompilerBuilder`'s own iteration loop already re-runs every

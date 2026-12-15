@@ -44,7 +44,7 @@ pub struct IBMConfig {
     /// Format: "hub/group/project" or None for open plan
     pub instance: Option<String>,
 
-    /// API base URL (default: https://api.quantum.ibm.com)
+    /// API base URL (default: <https://api.quantum.ibm.com>)
     pub api_url: String,
 
     /// Maximum polling attempts for job status
