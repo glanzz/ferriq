@@ -39,14 +39,25 @@ profile:
 ```python
 import ferriq
 
-# Build a device-like noise model
-noise_model = ferriq.HardwareNoiseModel()
-noise_model.add_gate_error("cx", ferriq.DepolarizingChannel(0.01))
+builder = ferriq.CircuitBuilder(2)
+builder.h(0)
+builder.cx(0, 1)
+circuit = builder.build()
+
+# A noise model for a 2-qubit device. It starts with default error rates,
+# which you can change per qubit and per qubit pair.
+noise_model = ferriq.HardwareNoiseModel(2)
+noise_model.set_two_qubit_gate(0, 1, fidelity=0.99, duration_us=0.3)
+noise_model.set_single_qubit_fidelity(0, 0.999)
+noise_model.set_readout_error(0, p01=0.02, p10=0.03)
 
 # Simulate with noise
-config = ferriq.SimulatorConfig(noise_model=noise_model, shots=1000)
+config = ferriq.SimulatorConfig(noise_model=noise_model, shots=1000, seed=7)
 simulator = ferriq.Simulator(config)
-result = simulator.run(circuit)
+counts = simulator.run_with_shots(circuit, shots=1000)
+
+# Or start from a device preset
+falcon = ferriq.HardwareNoiseModel.ibm_falcon_5q()
 ```
 
 [`ferriq-py/examples/noise_simulation.py`](https://github.com/glanzz/simq/blob/main/ferriq-py/examples/noise_simulation.py)
