@@ -22,6 +22,14 @@ may change the public API.
   bindings from source now needs Rust 1.85 or newer. The Rust crates still
   build with Rust 1.75.
 
+### Fixed
+
+- Layer-wise QAOA optimization reported `GradientConverged` when any one
+  layer converged, even if a later layer ran out of iterations. It now
+  reports `GradientConverged` only when every layer converged, and
+  `MaxIterations` otherwise.
+- The API docs build with no rustdoc warnings, and CI now fails on new ones.
+
 ## [0.1.0]
 
 The first release on crates.io.

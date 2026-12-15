@@ -1,7 +1,7 @@
 //! Topology-keyed cache for multi-qubit fusion block *structure*.
 //!
 //! Caches which circuit operations group into which
-//! [`crate::fusion::FusionBlock`]s (see `fusion.rs`), keyed by
+//! `FusionBlock`s (see `fusion.rs`), keyed by
 //! [`crate::cache::CircuitFingerprint::structural`], a hash of gate names
 //! and qubit targets that leaves out gate parameters. Motivation: a VQE/QAOA
 //! outer loop recompiles the *same-shaped* circuit hundreds of times with
@@ -12,7 +12,7 @@
 //! circuits* by this same fingerprint — which means a cache hit there
 //! returns a previous call's *baked-in matrices*, silently wrong for a
 //! parametrized gate whose angle changed between calls. This module
-//! deliberately caches at a different granularity: [`find_fusion_blocks`]
+//! deliberately caches at a different granularity: `find_fusion_blocks`
 //! (see `fusion.rs`) only ever reads `gate.name()`, `op.qubits()`, and
 //! whether `gate.matrix().is_some()` — never a concrete matrix element — so
 //! its *output* (which operation indices group into which qubit-ordered

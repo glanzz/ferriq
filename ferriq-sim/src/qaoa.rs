@@ -261,7 +261,7 @@ pub enum ProblemType {
     },
 
     /// Traveling Salesman Problem (TSP)
-    /// Distance matrix: distances[i][j] = distance from city i to city j
+    /// Distance matrix: `distances[i][j]` is the distance from city i to city j
     ///
     /// **Not implemented**: building a circuit or observable for this problem
     /// returns [`QAOAError::Unsupported`].

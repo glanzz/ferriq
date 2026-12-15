@@ -586,10 +586,12 @@ where
         let mut params = initial_params.to_vec();
         let mut total_iterations = 0usize;
         let mut prev_energy = f64::INFINITY;
-        let mut final_status = ConvergenceStatus::MaxIterations;
+        // The run counts as converged only if every layer converged.
+        let mut all_layers_converged = true;
 
         // Optimize each layer sequentially
         for layer in 0..self.config.num_layers {
+            let mut this_layer_converged = false;
             let layer_start_idx = layer * 2;
             let _layer_end_idx = layer_start_idx + 2;
 
@@ -644,10 +646,11 @@ where
                 prev_energy = energy;
 
                 if layer_converged {
-                    final_status = ConvergenceStatus::GradientConverged;
+                    this_layer_converged = true;
                     break;
                 }
             }
+            all_layers_converged &= this_layer_converged;
         }
 
         // Final evaluation
@@ -665,10 +668,10 @@ where
             parameters: params,
             energy: final_energy,
             gradient: final_grad.gradients,
-            status: if self.history.is_empty() {
-                ConvergenceStatus::MaxIterations
+            status: if !self.history.is_empty() && all_layers_converged {
+                ConvergenceStatus::GradientConverged
             } else {
-                final_status
+                ConvergenceStatus::MaxIterations
             },
             num_iterations: total_iterations,
             total_time: start_time.elapsed(),
@@ -1372,6 +1375,73 @@ mod tests {
         // with a hard-coded FullyConverged status).
         assert_eq!(result.history.len(), result.num_iterations);
         assert!(result.num_iterations <= 5);
+    }
+
+    /// A layer that converges must not make the whole run report
+    /// convergence when a later layer runs out of iterations.
+    #[test]
+    fn test_qaoa_layer_wise_status_needs_every_layer() {
+        let sim = make_sim();
+        // Z on qubit 0 only. Layer 0 rotates qubit 1, so its gradient is zero
+        // and it converges at once. Layer 1 rotates qubit 0 and cannot reach
+        // the tolerance in two small steps.
+        let obs = PauliObservable::from_pauli_string(PauliString::from_str("ZI").unwrap(), 1.0);
+        let circuit_builder = |params: &[f64]| {
+            let mut c = Circuit::new(2);
+            c.add_gate(Arc::new(RotationY::new(params[0])), &[q(1)])
+                .unwrap();
+            c.add_gate(Arc::new(RotationY::new(params[1])), &[q(1)])
+                .unwrap();
+            c.add_gate(Arc::new(RotationY::new(params[2])), &[q(0)])
+                .unwrap();
+            c.add_gate(Arc::new(RotationY::new(params[3])), &[q(0)])
+                .unwrap();
+            c
+        };
+        let config = QAOAConfig {
+            num_layers: 2,
+            max_iterations: 2,
+            gradient_tolerance: 1e-6,
+            gamma_learning_rate: 0.001,
+            beta_learning_rate: 0.001,
+            layer_wise: true,
+            ..QAOAConfig::default()
+        };
+        let mut optimizer = QAOAOptimizer::new(circuit_builder, config);
+        let result = optimizer
+            .optimize(&sim, &obs, &[0.3, 0.3, 0.5, 0.5])
+            .unwrap();
+        // Layer 0 stops after one iteration, layer 1 uses both.
+        assert_eq!(result.num_iterations, 3);
+        assert_eq!(result.history[0].status, ConvergenceStatus::GradientConverged);
+        assert_eq!(result.status, ConvergenceStatus::MaxIterations);
+    }
+
+    /// When every layer converges, the run reports convergence.
+    #[test]
+    fn test_qaoa_layer_wise_status_all_layers_converged() {
+        let sim = make_sim();
+        let obs = PauliObservable::from_pauli_string(PauliString::from_str("ZI").unwrap(), 1.0);
+        // Both layers rotate qubit 1, which the observable ignores.
+        let circuit_builder = |params: &[f64]| {
+            let mut c = Circuit::new(2);
+            for &p in params {
+                c.add_gate(Arc::new(RotationY::new(p)), &[q(1)]).unwrap();
+            }
+            c
+        };
+        let config = QAOAConfig {
+            num_layers: 2,
+            max_iterations: 5,
+            layer_wise: true,
+            ..QAOAConfig::default()
+        };
+        let mut optimizer = QAOAOptimizer::new(circuit_builder, config);
+        let result = optimizer
+            .optimize(&sim, &obs, &[0.3, 0.3, 0.5, 0.5])
+            .unwrap();
+        assert_eq!(result.num_iterations, 2);
+        assert_eq!(result.status, ConvergenceStatus::GradientConverged);
     }
 
     /// Issue #39 regression: doubled-angle circuits (the shape produced by
