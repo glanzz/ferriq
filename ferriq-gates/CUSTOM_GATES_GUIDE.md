@@ -1,24 +1,24 @@
-# Custom Quantum Gates Feature Guide
+# Custom quantum gates
 
 ## Overview
 
-Ferriq provides a powerful and flexible system for creating, managing, and manipulating custom quantum gates. This guide covers all aspects of the custom gates feature, from basic creation to advanced usage patterns.
+This guide covers custom gates in Ferriq: creating them, storing them in a registry, validating them, and combining them.
 
-## Table of Contents
+## Contents
 
-1. [Quick Start](#quick-start)
-2. [Static Custom Gates](#static-custom-gates)
-3. [Parametric Custom Gates](#parametric-custom-gates)
-4. [Gate Registry](#gate-registry)
-5. [Gate Validation](#gate-validation)
-6. [Gate Composition](#gate-composition)
-7. [Advanced Features](#advanced-features)
-8. [Best Practices](#best-practices)
-9. [Performance Considerations](#performance-considerations)
+1. [Quick start](#quick-start)
+2. [Static custom gates](#static-custom-gates)
+3. [Parametric custom gates](#parametric-custom-gates)
+4. [Gate registry](#gate-registry)
+5. [Gate validation](#gate-validation)
+6. [Gate composition](#gate-composition)
+7. [More features](#more-features)
+8. [Recommendations](#recommendations)
+9. [Performance](#performance)
 
-## Quick Start
+## Quick start
 
-### Creating Your First Custom Gate
+### Creating a custom gate
 
 ```rust
 use ferriq_gates::custom::CustomGateBuilder;
@@ -39,7 +39,7 @@ let hadamard = CustomGateBuilder::new("MyHadamard")
 println!("Created: {}", hadamard.name());
 ```
 
-### Using a Custom Gate in a Circuit
+### Using a custom gate in a circuit
 
 ```rust
 use ferriq_core::circuit_builder::CircuitBuilder;
@@ -54,13 +54,13 @@ let gate = Arc::new(hadamard);
 builder.apply_gate(gate, &[q0])?;
 ```
 
-## Static Custom Gates
+## Static custom gates
 
-Static gates have fixed matrices that don't change at runtime. They're ideal for user-defined operations that remain constant throughout your quantum program.
+A static gate has a fixed matrix that doesn't change at run time. Use one for an operation that stays the same throughout your program.
 
-### Basic Creation
+### Basic creation
 
-The `CustomGateBuilder` provides a fluent API for creating static gates:
+`CustomGateBuilder` creates static gates with chained method calls:
 
 ```rust
 use ferriq_gates::custom::CustomGateBuilder;
@@ -83,7 +83,7 @@ let cnot_like = CustomGateBuilder::new("CustomCNOT")
     .build()?;
 ```
 
-### Matrix Input Options
+### Matrix input options
 
 ```rust
 // Option 1: Flattened vector (row-major order)
@@ -106,11 +106,11 @@ let gate3 = CustomGateBuilder::new("G3")
     .build()?;
 ```
 
-## Parametric Custom Gates
+## Parametric custom gates
 
-Parametric gates allow you to create gates whose matrices depend on parameters, similar to RX, RY, RZ gates but with arbitrary unitary operations.
+A parametric gate's matrix depends on parameters, like RX, RY and RZ, but it can be any unitary.
 
-### Creating Parametric Gates
+### Creating parametric gates
 
 ```rust
 use ferriq_gates::custom::ParametricCustomGateBuilder;
@@ -136,7 +136,7 @@ let mut rx_gate = ParametricCustomGateBuilder::new("MyRX", 1)
 rx_gate.set_parameters(vec![PI / 4.0])?;
 ```
 
-### Multi-Parameter Gates
+### Gates with several parameters
 
 ```rust
 let mut su3_gate = ParametricCustomGateBuilder::new("SU3", 1)
@@ -163,11 +163,11 @@ let mut su3_gate = ParametricCustomGateBuilder::new("SU3", 1)
     .build()?;
 ```
 
-## Gate Registry
+## Gate registry
 
-The `GateRegistry` provides centralized management of custom gates, making it easy to store and retrieve gates throughout your application.
+`GateRegistry` keeps custom gates in one place, so any part of your application can store and look up gates.
 
-### Basic Usage
+### Basic usage
 
 ```rust
 use ferriq_gates::gate_registry::GateRegistry;
@@ -189,7 +189,7 @@ if registry.contains("my_h") {
 }
 ```
 
-### Advanced Registry Operations
+### More registry operations
 
 ```rust
 // List all gate names
@@ -217,18 +217,18 @@ let old_gate = registry.unregister("my_x");
 registry.clear();
 ```
 
-## Gate Validation
+## Gate validation
 
-All custom gates are automatically validated to ensure they satisfy quantum mechanical properties.
+Every custom gate is validated when it is created, to check that it is a valid quantum operation.
 
-### Validation Properties
+### What is checked
 
-1. **Unitarity**: U†U = I (automatically checked)
-2. **Proper Dimensions**: Matrix size must be 2^n × 2^n
-3. **No Invalid Values**: No NaN or infinite entries
-4. **Determinant Check**: |det(U)| = 1 for unitary matrices
+1. Unitarity: U†U = I
+2. Dimensions: the matrix must be 2^n × 2^n
+3. Values: no NaN or infinite entries
+4. Determinant: |det(U)| = 1 for unitary matrices
 
-### Validation Options
+### Validation options
 
 ```rust
 // Default validation (tolerance = 1e-10)
@@ -249,7 +249,7 @@ let observable = CustomGateBuilder::new("Observable")
     .build()?;
 ```
 
-### Error Handling
+### Error handling
 
 ```rust
 use ferriq_gates::custom::CustomGateError;
@@ -265,9 +265,9 @@ match CustomGateBuilder::new("Invalid")
 }
 ```
 
-## Gate Composition
+## Gate composition
 
-Custom gates can be composed, manipulated, and compared.
+Custom gates can be composed, transformed and compared.
 
 ### Composition
 
@@ -277,7 +277,7 @@ let composed = gate_u.compose(&gate_v)?;
 assert_eq!(composed.num_qubits(), gate_u.num_qubits());
 ```
 
-### Adjoint (Hermitian Conjugate)
+### Adjoint (Hermitian conjugate)
 
 ```rust
 // Get adjoint gate: U†
@@ -289,7 +289,7 @@ let fidelity = identity_check.fidelity(&identity_matrix)?;
 assert!((fidelity - 1.0).abs() < 1e-10);
 ```
 
-### Fidelity Computation
+### Fidelity
 
 ```rust
 // Compare two gates
@@ -301,7 +301,7 @@ if fidelity > 0.99 {
 }
 ```
 
-### Controlled Gates
+### Controlled gates
 
 ```rust
 // Create controlled version automatically
@@ -314,9 +314,9 @@ let ccx = cx.controlled()?; // CCX (Toffoli)
 assert_eq!(ccx.num_qubits(), 3);
 ```
 
-## Advanced Features
+## More features
 
-### Gate Properties
+### Gate properties
 
 ```rust
 // Query gate properties
@@ -332,7 +332,7 @@ if let Some(matrix) = gate.matrix() {
 }
 ```
 
-### Validation Module
+### Validation module
 
 ```rust
 use ferriq_gates::custom::validation;
@@ -347,18 +347,18 @@ validation::validate_quantum_gate(&matrix, num_qubits, 1e-10)?;
 validation::check_completeness_relation(&kraus_operators, 1e-10)?;
 ```
 
-### Converting Parametric to Static
+### Converting parametric gates to static ones
 
 ```rust
 // Create static gate from parametric gate with current parameters
 let static_gate = parametric_gate.to_static_gate()?;
 ```
 
-## Best Practices
+## Recommendations
 
-### 1. Validation Before Use
+### 1. Check gates before use
 
-Always verify your custom gates work correctly:
+Check that a custom gate does what you expect:
 
 ```rust
 // Create gate
@@ -373,7 +373,7 @@ if required_hermitian {
 }
 ```
 
-### 2. Use Descriptive Names
+### 2. Use descriptive names
 
 ```rust
 // Good
@@ -388,7 +388,7 @@ let gate = CustomGateBuilder::new("G")
     .build()?;
 ```
 
-### 3. Registry for Reusable Gates
+### 3. Keep reusable gates in a registry
 
 ```rust
 // Create registry once at startup
@@ -403,7 +403,7 @@ for gate in create_custom_gates() {
 let my_gate = gate_registry.get("my_gate")?;
 ```
 
-### 4. Strict Tolerance for Critical Gates
+### 4. Use a strict tolerance for critical gates
 
 ```rust
 // For gates used in error correction or precision measurements
@@ -413,7 +413,7 @@ let precise_gate = CustomGateBuilder::new("Precise")
     .build()?;
 ```
 
-### 5. Document Gate Purpose
+### 5. Document what each gate is for
 
 ```rust
 let gate = CustomGateBuilder::new("ApproximateU3")
@@ -422,17 +422,17 @@ let gate = CustomGateBuilder::new("ApproximateU3")
     .build()?;
 ```
 
-## Performance Considerations
+## Performance
 
-### 1. Gate Validation Overhead
+### 1. Cost of validation
 
 - Single-qubit gates: < 1 microsecond
 - Two-qubit gates: ~10 microseconds
 - Larger gates: O(2^(3n)) where n is qubit count
 
-For performance-critical code, reuse gates rather than recreating them.
+In hot code, reuse gates instead of creating them again.
 
-### 2. Matrix Representation
+### 2. Matrix representation
 
 ```rust
 // Store matrices efficiently
@@ -440,7 +440,7 @@ let matrix = gate.matrix_vec(); // Zero-copy reference
 let matrix_clone = gate.matrix(); // Creates clone (if needed)
 ```
 
-### 3. Composition vs. Pre-computed
+### 3. Composing gates or computing the matrix ahead of time
 
 ```rust
 // For frequently composed gates, consider pre-computing
@@ -452,7 +452,7 @@ for _ in 0..1000000 {
 }
 ```
 
-### 4. Parametric Gate Updates
+### 4. Updating parametric gates
 
 ```rust
 // Efficient: reuse gate, update parameters
@@ -479,7 +479,7 @@ for angle in angles {
 
 ## Examples
 
-### Complete Example: VQE with Custom Gates
+### Full example: VQE with custom gates
 
 ```rust
 use ferriq_gates::custom::CustomGateBuilder;
@@ -505,7 +505,7 @@ for iteration in 0..num_iterations {
 }
 ```
 
-### Custom Observable
+### Custom observable
 
 ```rust
 // Create a custom observable (must be hermitian)
@@ -525,7 +525,7 @@ assert!(custom_observable.is_hermitian());
 
 ### "Matrix is not unitary"
 
-Ensure U†U = I within tolerance:
+Make sure U†U = I within the tolerance:
 ```rust
 // Debug: Check matrix manually
 let adjoint = compute_adjoint(my_matrix);
@@ -535,20 +535,20 @@ let product = matrix_multiply(&adjoint, my_matrix);
 
 ### "Invalid dimensions"
 
-Matrix size must be 2^n × 2^n for n-qubit gates:
+An n-qubit gate needs a 2^n × 2^n matrix:
 - 1-qubit: 2×2 = 4 elements
 - 2-qubit: 4×4 = 16 elements
 - 3-qubit: 8×8 = 64 elements
 
 ### "Matrix contains NaN or infinite values"
 
-Check for:
+Look for:
 - Division by zero
 - Invalid trigonometric values
 - Overflow in calculations
 
-## See Also
+## See also
 
-- [Standard Gates](./STANDARD_GATES.md)
-- [Matrix Operations](./matrix_ops.rs)
-- [Circuit Builder](../ferriq-core/docs/circuit_builder.md)
+- [Matrix operations](./src/matrix_ops.rs)
+- [Gates and compile-time caching](https://glanzz.github.io/simq/guide/gates-caching.html)
+- [Building circuits](https://glanzz.github.io/simq/guide/circuits.html)

@@ -1,7 +1,7 @@
 //! Procedural macros for compile-time quantum gate matrix generation
 //!
-//! This crate provides macros that generate gate matrices at compile time,
-//! eliminating runtime computation overhead for frequently-used angles.
+//! The macros in this crate generate gate matrices at compile time, so
+//! frequently used angles cost nothing to compute at run time.
 
 use proc_macro::TokenStream;
 use quote::quote;

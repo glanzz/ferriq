@@ -1,20 +1,20 @@
 //! Circuit optimization and compilation for Ferriq
 //!
-//! This crate provides optimization passes for quantum circuits, including:
-//! - **Gate fusion**: Combining adjacent single-qubit gates
-//! - **Dead code elimination**: Removing gates that don't affect the output
-//! - **Gate commutation**: Reordering commuting gates to reduce depth
-//! - **Template substitution**: Pattern matching and replacement of gate sequences
-//! - **Lazy evaluation**: Deferring gate matrix computation until needed
-//! - **Circuit simplification**: Reducing gate count and depth
-//! - **Gate decomposition**: Translating gates to different basis sets
-//! - **Matrix computation**: Advanced matrix operations for quantum gates
-//! - **Circuit analysis**: Statistics, resource estimation, and parallelism analysis
+//! This crate has optimization passes and tools for quantum circuits:
+//! - gate fusion, which combines adjacent single-qubit gates
+//! - dead code elimination, which removes gates that don't affect the output
+//! - gate commutation, which reorders commuting gates to reduce depth
+//! - template substitution, which matches gate sequences and replaces them
+//! - lazy evaluation, which computes gate matrices only when needed
+//! - circuit simplification, which reduces gate count and depth
+//! - gate decomposition, which translates gates to other basis sets
+//! - matrix operations for quantum gates
+//! - circuit analysis: statistics, resource estimation and parallelism
 //!
-//! # Optimization Pipeline
+//! # Optimization pipeline
 //!
-//! The compiler module provides a flexible optimization pipeline that can apply
-//! multiple passes with fixed-point iteration:
+//! The compiler module runs several passes in a pipeline, repeating them until
+//! the circuit stops changing:
 //!
 //! ```ignore
 //! use ferriq_compiler::{CompilerBuilder, passes::*};
@@ -37,10 +37,9 @@
 //! println!("Optimized: {} gates removed", result.pass_stats.len());
 //! ```
 //!
-//! # Gate Decomposition
+//! # Gate decomposition
 //!
-//! The decomposition module provides comprehensive gate decomposition functionality
-//! for translating quantum circuits into different basis gate sets:
+//! The decomposition module translates circuits into other basis gate sets:
 //!
 //! ```ignore
 //! use ferriq_compiler::decomposition::{DecompositionConfig, BasisGateSet, UniversalDecomposer};
@@ -58,10 +57,10 @@
 //! let result = decomposer.decompose_gate(&gate)?;
 //! ```
 //!
-//! # Circuit Analysis
+//! # Circuit analysis
 //!
-//! The analysis module provides comprehensive circuit analysis including gate statistics,
-//! resource estimation, and parallelism analysis:
+//! The analysis module reports gate statistics, resource estimates and how
+//! much of a circuit can run in parallel:
 //!
 //! ```ignore
 //! use ferriq_compiler::CircuitAnalysis;
@@ -79,9 +78,9 @@
 //! // - Parallelism analysis (layers, parallelism factor)
 //! ```
 //!
-//! # Adaptive Compilation
+//! # Adaptive compilation
 //!
-//! The adaptive pipeline automatically selects optimization passes based on circuit
+//! The adaptive pipeline picks optimization passes from the circuit's
 //! characteristics:
 //!
 //! ```ignore
@@ -97,7 +96,7 @@
 //! compiler.compile(&mut circuit)?;
 //! ```
 //!
-//! # Hardware-Aware Compilation
+//! # Hardware-aware compilation
 //!
 //! Optimize circuits for specific quantum hardware platforms:
 //!
@@ -111,9 +110,9 @@
 //! println!("Circuit cost on IBM hardware: {}", cost);
 //! ```
 //!
-//! # Compilation Caching
+//! # Compilation caching
 //!
-//! Cache compilation results to avoid redundant optimization:
+//! Cache compilation results so the same circuit isn't optimized twice:
 //!
 //! ```ignore
 //! use ferriq_compiler::{CachedCompiler, pipeline::{create_compiler, OptimizationLevel}};
@@ -138,9 +137,9 @@
 //! println!("Hit rate: {:.1}%", stats.hit_rate());
 //! ```
 //!
-//! # Execution Planning
+//! # Execution planning
 //!
-//! Generate optimized execution plans with gate scheduling and parallelization:
+//! Build execution plans that schedule gates and run them in parallel:
 //!
 //! ```ignore
 //! use ferriq_compiler::execution_plan::ExecutionPlanner;

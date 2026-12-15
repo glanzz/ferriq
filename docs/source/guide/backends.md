@@ -10,11 +10,11 @@ myst:
 Experimental. Hardware backends, the transpiler and routing are outside
 Ferriq's stable core, and their APIs may change in any release. From the
 `ferriq` crate, enable them with the `experimental-backend` feature:
-`ferriq = { git = "https://github.com/glanzz/simq", features = ["experimental-backend"] }`.
+`ferriq = { version = "0.1", features = ["experimental-backend"] }`.
 ```
 
-`ferriq-backend` abstracts over execution targets so the same circuit runs on
-the local simulator or a real quantum computer.
+`ferriq-backend` puts execution targets behind one interface, so the same
+circuit can run on the local simulator or a real quantum computer.
 
 ## The `QuantumBackend` trait
 
@@ -41,8 +41,9 @@ let backend = IBMQuantumBackend::new(config, "ibm_brisbane")?;
 ```
 
 ```{warning}
-Keep API tokens out of source code: read them from the environment or a
-credentials file.
+Keep API tokens out of source code. Read them from the environment or a
+credentials file. `IBMConfig`'s `Debug` output hides the token, and the API
+URL must use https unless it points at localhost.
 ```
 
 ## Transpilation
@@ -50,21 +51,21 @@ credentials file.
 Real devices support a limited native gate set and connectivity. The
 `Transpiler` rewrites a logical circuit to fit:
 
-1. **Gate decomposition** (`gate_decomposition`, `DecompositionRules`):
-   breaks unsupported gates into native ones
-2. **Qubit mapping & routing** (`routing`, `QubitMapping`, `SwapStrategy`):
+1. Gate decomposition (`gate_decomposition`, `DecompositionRules`) breaks
+   unsupported gates into native ones.
+2. Qubit mapping and routing (`routing`, `QubitMapping`, `SwapStrategy`)
    places logical qubits on physical ones and inserts SWAPs where the
-   coupling map requires
-3. **Optimization** (`OptimizationLevel`): re-runs
-   [compiler passes](compiler.md) on the transpiled circuit
+   coupling map requires them.
+3. Optimization (`OptimizationLevel`) runs the
+   [compiler passes](compiler.md) again on the transpiled circuit.
 
-`TranspilationCost` reports the overhead (added gates/depth) so you can
+`TranspilationCost` reports the overhead (added gates and depth) so you can
 compare strategies.
 
 ## Backend selection
 
-`backend_selector` picks the best available backend for a circuit given its
-capability requirements, useful when the same program should use a
+`backend_selector` picks the best available backend for a circuit from its
+capability requirements. This helps when the same program should use a
 simulator locally and hardware in production.
 
 ## From Python

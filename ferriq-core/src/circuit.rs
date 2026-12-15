@@ -264,7 +264,7 @@ impl Circuit {
 
     /// Validate circuit with DAG consistency checking
     ///
-    /// This performs comprehensive validation including:
+    /// Checks:
     /// - Basic validation (qubit bounds, gate counts)
     /// - DAG consistency (no cycles, valid dependencies)
     /// - Dependency graph validation
@@ -449,6 +449,9 @@ impl Circuit {
         })?;
 
         serialized.check_version()?;
+        if serialized.num_qubits == 0 {
+            return Err(QuantumError::DeserializationError("circuit has 0 qubits".to_string()));
+        }
 
         let registry = StandardGateRegistry::default();
         let mut circuit = Circuit::new(serialized.num_qubits);
@@ -561,6 +564,9 @@ impl Circuit {
         })?;
 
         serialized.check_version()?;
+        if serialized.num_qubits == 0 {
+            return Err(QuantumError::DeserializationError("circuit has 0 qubits".to_string()));
+        }
 
         let registry = StandardGateRegistry::default();
         let mut circuit = Circuit::new(serialized.num_qubits);
@@ -1126,6 +1132,21 @@ mod tests {
 
         let result = Circuit::from_json(&json);
         assert!(matches!(result, Err(QuantumError::DeserializationError(_))));
+    }
+
+    #[test]
+    #[cfg(feature = "serialization")]
+    fn test_deserializing_zero_qubits_is_an_error_not_a_panic() {
+        use crate::serialization::circuit::SerializedCircuit;
+
+        let serialized = SerializedCircuit::new(0, vec![]);
+        let bytes = bincode::serialize(&serialized).unwrap();
+        assert!(matches!(
+            Circuit::from_bytes(&bytes),
+            Err(QuantumError::DeserializationError(_))
+        ));
+        let json = serde_json::to_string(&serialized).unwrap();
+        assert!(matches!(Circuit::from_json(&json), Err(QuantumError::DeserializationError(_))));
     }
 
     #[test]

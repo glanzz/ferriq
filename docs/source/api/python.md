@@ -30,17 +30,17 @@ details (`help(ferriq.CircuitBuilder)`).
 Gate classes and lowercase factory functions, mirroring the Rust standard
 gate set:
 
-- **Single-qubit**: `HGate`, `XGate`, `YGate`, `ZGate`, `SGate`, `SdgGate`,
+- Single-qubit: `HGate`, `XGate`, `YGate`, `ZGate`, `SGate`, `SdgGate`,
   `TGate`, `TdgGate`, `SXGate`, `SXdgGate`; factories `h(q)`, `x(q)`, ...
-- **Parameterized single-qubit**: `RXGate`, `RYGate`, `RZGate`,
+- Parameterized single-qubit: `RXGate`, `RYGate`, `RZGate`,
   `PhaseGate`, `U3Gate`; factories `rx(q, theta)`, `u3(q, θ, φ, λ)`, ...
-- **Two-qubit**: `CXGate`, `CZGate`, `SwapGate`, `iSwapGate`, `ECRGate`;
+- Two-qubit: `CXGate`, `CZGate`, `SwapGate`, `iSwapGate`, `ECRGate`;
   factories `cx(c, t)`, `swap(a, b)`, ...
-- **Parameterized two-qubit**: `RXXGate`, `RYYGate`, `RZZGate`,
+- Parameterized two-qubit: `RXXGate`, `RYYGate`, `RZZGate`,
   `CPhaseGate`; factories `rxx(a, b, theta)`, `cphase(c, t, theta)`, ...
-- **Three-qubit**: `ToffoliGate`, `FredkinGate`; factories
+- Three-qubit: `ToffoliGate`, `FredkinGate`; factories
   `toffoli(c1, c2, t)`, `fredkin(c, t1, t2)`
-- **Custom**: `CustomGate` / `custom(qubits, matrix, name=None)`, for any
+- Custom: `CustomGate` / `custom(qubits, matrix, name=None)`, for any
   unitary from a NumPy matrix
 
 ## Simulation (`ferriq.simulation`, re-exported at top level)
@@ -67,6 +67,17 @@ passes and inspect circuit metrics from Python.
 `LocalSimulatorBackend` / `LocalSimulatorConfig` for local execution;
 `IBMConfig` / `IBMQuantumBackend` for IBM Quantum, plus `BackendResult`,
 `JobStatus`, and `BackendType`.
+
+## Qiskit bridge (`ferriq.qiskit`)
+
+Needs Qiskit 1.2 or later (`pip install "ferriq[qiskit]"`). See the
+[Qiskit guide](../guide/qiskit.md).
+
+| Name | Description |
+|------|-------------|
+| `FerriqSampler(*, default_shots=1024, seed=None)` | Qiskit `BaseSamplerV2`; `run(pubs, shots=None)` returns a `PrimitiveJob` |
+| `FerriqEstimator(*, default_precision=0.0, seed=None)` | Qiskit `BaseEstimatorV2`; `run(pubs, precision=None)` returns a `PrimitiveJob` |
+| `to_ferriq(circuit)` | Converts a Qiskit circuit with no free parameters to a Ferriq `Circuit` |
 
 ## Visualization (`ferriq.visualization`)
 

@@ -787,7 +787,7 @@ fn compose_block_matrix(
 ///
 /// If `cache` is provided, consults it for this circuit's block
 /// *structure* (never matrix values) keyed by
-/// [`crate::cache::CircuitFingerprint`] before re-running
+/// [`crate::cache::CircuitFingerprint::structural`] before re-running
 /// [`find_fusion_blocks`] — see `fusion_cache` module docs for why this is
 /// exact, not approximate, across repeated compiles of a same-shaped
 /// circuit with different gate parameters (e.g. a VQE/QAOA outer loop).
@@ -798,7 +798,7 @@ fn fuse_multi_qubit_blocks(
 ) -> Result<Circuit> {
     let blocks: Arc<Vec<FusionBlock>> = match cache {
         Some(cache) => {
-            let fingerprint = crate::cache::CircuitFingerprint::compute(circuit);
+            let fingerprint = crate::cache::CircuitFingerprint::structural(circuit);
             if let Some(cached) = cache.get(fingerprint) {
                 cached
             } else {
@@ -824,8 +824,18 @@ fn fuse_multi_qubit_blocks(
     let mut fused_gates: AHashMap<usize, FusedGateEntry> = AHashMap::new();
     for block in blocks.iter() {
         if let Some(fused) = compose_block_matrix(block, &operations, config) {
-            let start_idx = block.operation_indices[0];
-            fused_gates.insert(start_idx, (fused, block.qubits.clone()));
+            // Emit the fused gate where the block's *last* component was.
+            // Placing it at the first component is wrong: a block can absorb a
+            // qubit midway, and that qubit may have been acted on by gates
+            // outside the block after the block opened. Those gates must run
+            // before the block's merged unitary. At the last position this is
+            // always true, and every gate the fused gate moves past acts only
+            // on qubits outside the block at that time, so it commutes.
+            let last_idx = *block
+                .operation_indices
+                .last()
+                .expect("a fusion block has at least one operation");
+            fused_gates.insert(last_idx, (fused, block.qubits.clone()));
         }
     }
 
@@ -1638,6 +1648,53 @@ mod tests {
         assert_eq!(optimized.len(), 3); // fused(H,X) + Measure + fused(H,Y)
         let names: Vec<&str> = optimized.operations().map(|op| op.gate().name()).collect();
         assert_eq!(names, vec!["FUSED", "Measure", "FUSED"]);
+    }
+
+    /// Regression: a block that absorbs a qubit midway must not be emitted
+    /// ahead of gates that acted on that qubit after the block opened.
+    ///
+    /// Block A opens on q0. Block B acts on q1..q3 and is closed when it
+    /// would grow too wide, which frees q2. A later CZ(q0, q2) then joins
+    /// A. Emitting A at its first gate's position used to run CZ(q0, q2)
+    /// before B's CNOT(q1, q2), which do not commute; this gave wrong
+    /// states on QASMBench circuits such as bigadder_n18.
+    #[test]
+    fn test_block_fusion_keeps_order_when_a_block_absorbs_a_freed_qubit() {
+        use ferriq_gates::matrix_ops::circuit_matrix;
+        use ferriq_gates::standard::{CNot, CZ};
+
+        let q = |i: usize| QubitId::new(i);
+        let mut circuit = Circuit::new(5);
+        circuit
+            .add_gate(Arc::new(Hadamard) as Arc<dyn Gate>, &[q(0)])
+            .unwrap();
+        circuit
+            .add_gate(Arc::new(Hadamard) as Arc<dyn Gate>, &[q(1)])
+            .unwrap();
+        circuit
+            .add_gate(Arc::new(CNot) as Arc<dyn Gate>, &[q(1), q(2)])
+            .unwrap();
+        circuit
+            .add_gate(Arc::new(CNot) as Arc<dyn Gate>, &[q(1), q(3)])
+            .unwrap();
+        circuit
+            .add_gate(Arc::new(CNot) as Arc<dyn Gate>, &[q(1), q(4)])
+            .unwrap();
+        circuit
+            .add_gate(Arc::new(CZ) as Arc<dyn Gate>, &[q(0), q(2)])
+            .unwrap();
+        circuit
+            .add_gate(Arc::new(Hadamard) as Arc<dyn Gate>, &[q(2)])
+            .unwrap();
+
+        let fused = fuse_single_qubit_gates(&circuit, Some(wide_circuit_config())).unwrap();
+        assert!(fused.len() < circuit.len());
+
+        let want = circuit_matrix(&circuit).expect("unfused circuit matrix");
+        let got = circuit_matrix(&fused).expect("fused circuit matrix");
+        for (w, g) in want.iter().zip(got.iter()) {
+            assert!((w - g).norm() < 1e-10, "fused circuit differs: {w} vs {g}");
+        }
     }
 
     /// The correctness-critical test: fused vs. sequential (unfused)

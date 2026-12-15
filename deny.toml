@@ -1,0 +1,32 @@
+# cargo-deny settings. CI runs `cargo deny check licenses sources bans`;
+# security advisories are checked by `cargo audit` in the same job.
+
+[graph]
+all-features = true
+
+[licenses]
+# Every license in the dependency tree today. A new one fails CI until
+# someone checks that it is compatible with MIT OR Apache-2.0.
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "ISC",
+    "MIT",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+confidence-threshold = 0.9
+
+[bans]
+multiple-versions = "allow"
+wildcards = "allow"
+
+[sources]
+# Only crates.io. A git or other registry dependency fails CI.
+unknown-registry = "deny"
+unknown-git = "deny"

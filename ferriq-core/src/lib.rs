@@ -1,18 +1,15 @@
-//! Core types and traits for Ferriq quantum computing SDK
+//! Core types and traits for the Ferriq quantum simulator
 //!
-//! This crate provides the foundational types and abstractions for building
-//! quantum circuits and programs.
+//! This crate has the base types for building quantum circuits and programs:
 //!
-//! # Core Components
+//! - quantum operations whose qubit indices can be checked at compile time
+//! - builders for constructing circuits
+//! - the `Gate` trait, which any gate can implement
+//! - error types that say what went wrong
 //!
-//! - **Type System**: Type-safe quantum operations with compile-time validation
-//! - **Circuit Building**: Ergonomic APIs for constructing quantum circuits
-//! - **Gate Abstraction**: Extensible trait system for quantum gates
-//! - **Error Handling**: Comprehensive error types with helpful messages
+//! # Quick start
 //!
-//! # Quick Start
-//!
-//! ## Type-Safe Circuit Builder (Compile-time size)
+//! ## Circuit builder with the size fixed at compile time
 //!
 //! ```
 //! use ferriq_core::{CircuitBuilder, Gate};
@@ -35,7 +32,7 @@
 //! assert_eq!(circuit.num_qubits(), 3);
 //! ```
 //!
-//! ## Dynamic Circuit Builder (Runtime size)
+//! ## Circuit builder with the size set at run time
 //!
 //! ```
 //! use ferriq_core::{DynamicCircuitBuilder, Gate};

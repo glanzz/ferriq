@@ -1,7 +1,7 @@
 Welcome to Ferriq's documentation!
 ==================================
 
-Ferriq is a high-performance quantum computing SDK with Python bindings built on a fast Rust core.
+Ferriq is an exact state-vector quantum simulator written in Rust. These are its Python bindings.
 
 .. toctree::
    :maxdepth: 2

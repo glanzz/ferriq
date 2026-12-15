@@ -14,6 +14,23 @@ pub mod two_qubit;
 
 use num_complex::Complex64;
 
+/// Panic unless `state` holds exactly `2^num_qubits` amplitudes and every
+/// qubit in `qubits` is below `num_qubits`.
+///
+/// The SIMD kernels index the state with raw pointers, so the safe functions
+/// that call them check this first: without it, a wrong `num_qubits` or qubit
+/// index would read and write outside `state`.
+#[inline]
+pub(crate) fn assert_state_shape(state_len: usize, qubits: &[usize], num_qubits: usize) {
+    assert!(
+        num_qubits < usize::BITS as usize && state_len == 1usize << num_qubits,
+        "state has {state_len} amplitudes, but {num_qubits} qubits need 2^{num_qubits}"
+    );
+    for &q in qubits {
+        assert!(q < num_qubits, "qubit {q} is out of range for {num_qubits} qubits");
+    }
+}
+
 /// Apply a 2×2 matrix to a state vector (single-qubit gate)
 ///
 /// This function applies a single-qubit gate to a quantum state vector.
@@ -51,6 +68,8 @@ pub fn apply_single_qubit_gate(
     qubit: usize,
     num_qubits: usize,
 ) {
+    assert_state_shape(state.len(), &[qubit], num_qubits);
+
     #[cfg(all(target_arch = "x86_64", target_feature = "avx2"))]
     unsafe {
         single_qubit::apply_gate_avx2(state, matrix, qubit, num_qubits);
@@ -92,6 +111,8 @@ pub fn apply_two_qubit_gate(
     qubit2: usize,
     num_qubits: usize,
 ) {
+    assert_state_shape(state.len(), &[qubit1, qubit2], num_qubits);
+
     #[cfg(all(target_arch = "x86_64", target_feature = "avx2"))]
     unsafe {
         two_qubit::apply_gate_avx2(state, matrix, qubit1, qubit2, num_qubits);
@@ -505,5 +526,43 @@ mod tests {
         assert_relative_eq!(state[1].re, -0.5, epsilon = 1e-10);
         assert_relative_eq!(state[2].re, 0.5, epsilon = 1e-10);
         assert_relative_eq!(state[3].re, -0.5, epsilon = 1e-10);
+    }
+
+    // These used to read and write past the end of `state` (found with
+    // AddressSanitizer); now a wrong shape panics before any SIMD code runs.
+    #[test]
+    #[should_panic(expected = "need 2^10")]
+    fn single_qubit_gate_rejects_a_wrong_qubit_count() {
+        let mut state = vec![Complex64::new(0.0, 0.0); 4];
+        apply_single_qubit_gate(&mut state, &hadamard_matrix(), 0, 10);
+    }
+
+    #[test]
+    #[should_panic(expected = "out of range")]
+    fn single_qubit_gate_rejects_an_out_of_range_qubit() {
+        let mut state = vec![Complex64::new(0.0, 0.0); 4];
+        apply_single_qubit_gate(&mut state, &hadamard_matrix(), 5, 2);
+    }
+
+    #[test]
+    #[should_panic(expected = "out of range")]
+    fn two_qubit_gate_rejects_an_out_of_range_qubit() {
+        let mut state = vec![Complex64::new(0.0, 0.0); 4];
+        apply_two_qubit_gate(&mut state, &identity_4x4(), 0, 2, 2);
+    }
+
+    #[test]
+    #[should_panic(expected = "need 2^3")]
+    fn diagonal_gate_rejects_a_wrong_qubit_count() {
+        let mut state = vec![Complex64::new(0.0, 0.0); 4];
+        let z = [Complex64::new(1.0, 0.0), Complex64::new(-1.0, 0.0)];
+        apply_diagonal_gate(&mut state, z, 0, 3);
+    }
+
+    #[test]
+    #[should_panic(expected = "need 2^3")]
+    fn optimized_single_qubit_gate_rejects_a_wrong_qubit_count() {
+        let mut state = vec![Complex64::new(0.0, 0.0); 4];
+        single_qubit::apply_gate_optimized(&mut state, &hadamard_matrix(), 0, 3);
     }
 }

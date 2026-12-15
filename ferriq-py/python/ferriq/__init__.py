@@ -1,12 +1,12 @@
 """
-Ferriq: High-Performance Quantum Computing SDK
-=============================================
+Ferriq: an exact state-vector quantum simulator
+===============================================
 
-Ferriq is a quantum computing SDK with Python bindings built on a high-performance
-Rust core. It provides a comprehensive set of tools for quantum circuit construction,
-simulation, noise modeling, and hardware backend integration.
+Ferriq is a quantum simulator written in Rust, and this package is its
+Python bindings. It builds and simulates circuits, models noise, and has
+experimental hardware backends.
 
-Quick Start
+Quick start
 -----------
 
 Create and simulate a simple Bell state::
@@ -29,11 +29,11 @@ Modules
 -------
 
 - :mod:`ferriq.gates`: Quantum gate library (Pauli, Hadamard, CNOT, etc.)
-- :mod:`ferriq.noise`: Noise models for realistic quantum simulations
-- :mod:`ferriq.simulation`: High-performance quantum circuit simulator
+- :mod:`ferriq.noise`: Noise models for quantum simulations
+- :mod:`ferriq.simulation`: Quantum circuit simulator
 - :mod:`ferriq.visualization`: Plotting and visualization utilities
 
-Core Classes
+Core classes
 ------------
 
 Circuit
@@ -41,11 +41,11 @@ Circuit
 CircuitBuilder
     Builder for constructing quantum circuits
 Simulator
-    High-performance quantum circuit simulator
+    Quantum circuit simulator
 HardwareNoiseModel
-    Hardware noise model for realistic simulations
+    Noise model of a hardware device
 
-For more information, see https://github.com/your-org/ferriq
+For more information, see https://github.com/glanzz/simq
 """
 
 from ._ferriq import (

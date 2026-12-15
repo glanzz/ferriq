@@ -1,7 +1,7 @@
-//! Python bindings for Ferriq quantum computing SDK
+//! Python bindings for the Ferriq quantum simulator
 //!
-//! This crate provides Python bindings for the Ferriq quantum computing framework,
-//! enabling high-performance quantum circuit simulation from Python.
+//! This crate exposes Ferriq to Python, so Python code can build and simulate
+//! quantum circuits with the Rust core.
 
 use pyo3::prelude::*;
 
@@ -13,10 +13,10 @@ pub mod gates;
 pub mod noise;
 pub mod simulation;
 
-/// Ferriq: High-Performance Quantum Computing SDK
+/// Ferriq: a quantum simulator written in Rust
 ///
-/// Ferriq is a Rust-based quantum computing framework with Python bindings,
-/// designed for high-performance quantum circuit simulation and execution.
+/// Ferriq is an exact state-vector quantum simulator with a Rust core and
+/// these Python bindings.
 ///
 /// # Quick Start
 ///
@@ -39,19 +39,18 @@ pub mod simulation;
 /// print(f"State vector: {result.state_vector}")
 /// ```
 ///
-/// # Features
+/// # What it covers
 ///
-/// - **High Performance**: Rust-powered quantum simulation
-/// - **Easy to Use**: Pythonic API for circuit building
-/// - **Flexible**: Support for parameterized circuits
-/// - **Realistic**: Noise models for accurate simulation
-/// - **Extensible**: Custom gates and backends
+/// - Circuit building, with parameterized gates
+/// - Exact state-vector simulation in the Rust core
+/// - Noise models (depolarizing, amplitude and phase damping, readout error)
+/// - Custom gates from a unitary matrix
 #[pymodule]
 fn _ferriq(_py: Python, m: &Bound<'_, PyModule>) -> PyResult<()> {
     // Add version information
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     m.add("__author__", "Ferriq Contributors")?;
-    m.add("__doc__", "High-performance quantum computing SDK with Python bindings")?;
+    m.add("__doc__", "Ferriq: a quantum simulator written in Rust, with Python bindings")?;
 
     // Register core types
     core::register(_py, m)?;
@@ -61,7 +60,7 @@ fn _ferriq(_py: Python, m: &Bound<'_, PyModule>) -> PyResult<()> {
     noise::register(_py, m)?;
     simulation::register(_py, m)?;
 
-    // Phase 5: Register advanced features
+    // Register backend and compiler types
     backend::register(_py, m)?;
     compiler::register(_py, m)?;
 

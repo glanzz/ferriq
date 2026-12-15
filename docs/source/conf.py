@@ -49,7 +49,7 @@ highlight_language = "rust"
 # -- Options for HTML output -------------------------------------------------
 
 html_theme = "furo"
-html_title = "Ferriq — High-Performance Quantum Computing SDK"
+html_title = "Ferriq: a quantum simulator in Rust"
 html_short_title = "Ferriq"
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]

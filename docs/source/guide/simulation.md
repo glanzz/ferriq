@@ -1,14 +1,14 @@
 ---
 myst:
   html_meta:
-    description: "Simulating quantum circuits with Ferriq — SimulatorConfig presets, sparse vs dense state vectors, shots, seeding, statistics, and memory limits."
+    description: "Simulating quantum circuits with Ferriq: SimulatorConfig presets, sparse vs dense state vectors, shots, seeding, statistics, and memory limits."
 ---
 
 # Simulation
 
-`ferriq-sim` is Ferriq's high-performance simulator. It picks sparse or dense
-state representations adaptively, parallelizes across cores, and can
-optimize circuits before running them.
+`ferriq-sim` is Ferriq's simulator. It switches between sparse and dense
+states as a circuit runs, uses all cores, and can optimize a circuit before
+running it.
 
 ## Quick paths
 
@@ -55,25 +55,24 @@ let config = SimulatorConfig::new()
 | Preset | Intent |
 |--------|--------|
 | `SimulatorConfig::new()` / `default()` | Balanced defaults |
-| `SimulatorConfig::fast()` | Maximum speed; favours aggressive optimization |
+| `SimulatorConfig::fast()` | Speed first, with aggressive optimization |
 | `SimulatorConfig::accurate()` | Favours numerical accuracy |
 | `SimulatorConfig::debug()` | Deterministic, statistics-heavy runs for debugging |
 
-### Notable options
+### Main options
 
-- **`sparse_threshold`** — controls when the simulator switches between
-  sparse and dense state representations. Sparse states keep memory
-  proportional to the number of nonzero amplitudes, which is what makes
-  35–40 qubit simulations feasible on 32 GB RAM.
-- **`parallel_threshold`** — minimum state size before work is fanned out
-  across threads (via rayon).
-- **`optimize_circuit` / `optimization_level`** — run
-  [compiler passes](compiler.md) automatically before execution (levels
-  0–3).
-- **`seed`** — fixes the RNG for reproducible measurement sampling.
-- **`collect_statistics`** — gathers execution statistics (gate timings,
-  representation switches) in the result.
-- **`memory_limit`** — hard cap; the simulator fails cleanly instead of
+- `sparse_threshold` sets when the simulator switches between sparse and
+  dense states. A sparse state's memory grows with its number of nonzero
+  amplitudes, which is why 35 to 40 qubit simulations of such states fit
+  in 32 GB of RAM.
+- `parallel_threshold` is the smallest state size that is split across
+  threads (with rayon).
+- `optimize_circuit` and `optimization_level` run
+  [compiler passes](compiler.md) before execution (levels 0 to 3).
+- `seed` fixes the random number generator so measurement sampling repeats.
+- `collect_statistics` adds execution statistics (gate timings,
+  representation switches) to the result.
+- `memory_limit` is a hard cap. The simulator returns an error instead of
   swapping.
 
 Call `config.validate()` to check a configuration before use.
@@ -83,7 +82,7 @@ Call `config.validate()` to check a configuration before use.
 `SimulationResult` carries:
 
 - the final state (`num_qubits()`, state vector access),
-- `measurements: Option<MeasurementCounts>` when shots were requested —
+- `measurements: Option<MeasurementCounts>` when shots were requested,
   with `get("0101")`, `sorted()`, and iteration helpers,
 - optional execution statistics.
 

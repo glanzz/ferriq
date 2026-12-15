@@ -16,7 +16,7 @@ const MIN_PAR_SUBSPACES: usize = 1 << 11;
 
 #[inline]
 fn check_two_qubits(qubit1: usize, qubit2: usize, n: usize, gate: &str) -> Result<()> {
-    let num_qubits = n.trailing_zeros() as usize;
+    let num_qubits = super::state_num_qubits(n)?;
 
     if qubit1 >= num_qubits || qubit2 >= num_qubits {
         return Err(ExecutionError::QubitOutOfBounds {
@@ -262,7 +262,7 @@ pub fn apply_swap(
     parallel_threshold: usize,
 ) -> Result<()> {
     let n = state.len();
-    let num_qubits = n.trailing_zeros() as usize;
+    let num_qubits = super::state_num_qubits(n)?;
 
     if qubit1 >= num_qubits || qubit2 >= num_qubits {
         return Err(ExecutionError::QubitOutOfBounds {

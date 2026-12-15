@@ -30,7 +30,7 @@ pub(crate) fn par_block_len(n: usize, unit: usize) -> Option<usize> {
 
 #[inline]
 fn check_qubit(qubit: usize, n: usize) -> Result<usize> {
-    let num_qubits = n.trailing_zeros() as usize;
+    let num_qubits = super::state_num_qubits(n)?;
     if qubit >= num_qubits {
         return Err(ExecutionError::QubitOutOfBounds {
             qubit: ferriq_core::QubitId::new(qubit),

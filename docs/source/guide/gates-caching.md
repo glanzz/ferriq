@@ -1,14 +1,13 @@
 ---
 myst:
   html_meta:
-    description: "Ferriq's gate library and compile-time gate matrix caching — multi-level caches give rotation gates ~0-5 ns matrix access with exact accuracy."
+    description: "Ferriq's gate library and compile-time gate matrix caching: multi-level caches give rotation gates matrix access in about 0 to 5 ns, with exact results."
 ---
 
-# Gates & compile-time caching
+# Gates and compile-time caching
 
-`ferriq-gates` implements the standard gate library with SIMD-optimized
-kernels and a multi-level **compile-time gate matrix caching** system for
-rotation gates.
+`ferriq-gates` has the standard gate library, SIMD kernels, and a
+multi-level compile-time cache of gate matrices for rotation gates.
 
 ## The gate library
 
@@ -24,44 +23,42 @@ circuit.add_gate(Arc::new(CNot), &[QubitId::new(0), QubitId::new(1)])?;
 # Ok::<(), ferriq::QuantumError>(())
 ```
 
-Custom gates are fully supported — implement the `Gate` trait and pass an
-`Arc` of your type anywhere a standard gate goes. The complete walkthrough
-is in
+To add a custom gate, implement the `Gate` trait and pass an `Arc` of your
+type anywhere a standard gate goes. The full walkthrough is in
 [`ferriq-gates/CUSTOM_GATES_GUIDE.md`](https://github.com/glanzz/simq/blob/main/ferriq-gates/CUSTOM_GATES_GUIDE.md)
 and `ferriq-gates/examples/custom_gates_tutorial.rs`.
 
 ## Compile-time matrix caching
 
-Rotation gates (RX, RY, RZ) dominate variational workloads, and computing a
-2×2 unitary from `sin`/`cos` on every call is wasted work for the angles
-that appear over and over. Ferriq pre-computes matrices for common angles *at
-compile time* and embeds them in the binary:
+Rotation gates (RX, RY, RZ) make up most of a variational workload.
+Computing a 2×2 unitary from `sin` and `cos` on every call repeats work for
+angles that come up again and again, so Ferriq computes the matrices for
+common angles at compile time and embeds them in the binary:
 
 | Cache level | Coverage | Access time | Memory |
 |-------------|----------|-------------|--------|
 | 1 | Common angles (π/4, π/2, π) | ~0 ns | 0 bytes |
 | 2 | Clifford+T (π/8, π/16, π/32) | ~1 ns | ~1 KB |
 | 3 | π fractions (π/3, π/5, π/6, ...) | ~1 ns | ~2 KB |
-| 4 | VQE range (0 to π/4, 256 steps) | ~2–5 ns | 48 KB |
-| 5 | QAOA range (0 to π, 100 steps) | ~2–5 ns | 19 KB |
-| 6 | Runtime compute (any angle) | ~20–50 ns | 0 bytes |
+| 4 | VQE range (0 to π/4, 256 steps) | ~2-5 ns | 48 KB |
+| 5 | QAOA range (0 to π, 100 steps) | ~2-5 ns | 19 KB |
+| 6 | Runtime compute (any angle) | ~20-50 ns | 0 bytes |
 
-Total static memory: **~70 KB**, embedded in the binary.
+The tables take about 70 KB of static memory in the binary.
 
 ```rust
 use ferriq_gates::RotationX;
 use std::f64::consts::PI;
 
-// Automatically uses the optimal caching strategy
+// Picks the cache level for each angle
 let rx1 = RotationX::new(PI / 4.0); // ~0 ns   (common-angle cache)
 let rx2 = RotationX::new(0.1);      // ~2-5 ns (VQE range cache)
 let rx3 = RotationX::new(10.0);     // ~20-50 ns (runtime fallback)
 ```
 
 ```{important}
-**Accuracy guarantee** — every cache level is *exact-match only*: a cached
-matrix is returned only when the requested angle equals the cached angle to
-within 1e-12. Any other angle falls through to full-precision runtime
+Every cache level is exact-match only. A cached matrix is returned only
+when the requested angle equals the cached angle to within 1e-12. Any other angle falls through to full-precision runtime
 computation. Gate matrices are never approximated or snapped to a grid.
 ```
 
@@ -73,5 +70,5 @@ tables directly.
 ## Procedural macros
 
 `ferriq-macros` generates the compile-time lookup tables and other
-boilerplate. It is an implementation detail — you should never need to
-depend on it directly.
+boilerplate. It is internal, and you should never need to depend on it
+directly.

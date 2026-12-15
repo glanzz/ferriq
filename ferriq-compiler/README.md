@@ -1,22 +1,18 @@
 # ferriq-compiler
 
-Circuit optimization and compilation for the Ferriq quantum computing SDK.
+Circuit optimization passes for the Ferriq quantum simulator.
 
 ## Overview
 
-The `ferriq-compiler` crate provides optimization passes that transform quantum circuits into more efficient representations. The primary focus is on reducing circuit depth and gate count while preserving quantum behavior.
+`ferriq-compiler` has optimization passes that rewrite a circuit into a cheaper one with the same result. The main goal is fewer gates and less depth.
 
 ## Features
 
-### Gate Fusion
+### Gate fusion
 
-Gate fusion is an optimization that combines adjacent single-qubit gates operating on the same qubit into a single composite gate. This reduces:
+Gate fusion combines adjacent single-qubit gates on the same qubit into one gate. The circuit gets shallower, the simulator does one matrix multiply in place of several, and the smaller circuit is easier to reason about and optimize further.
 
-- **Circuit depth**: Fewer sequential operations
-- **Simulation time**: Single matrix multiply instead of multiple
-- **Circuit complexity**: Easier to reason about and optimize further
-
-#### How It Works
+#### How it works
 
 When multiple single-qubit gates act on the same qubit sequentially, they can be combined by multiplying their unitary matrices:
 
@@ -74,27 +70,19 @@ let config = FusionConfig {
 let optimized = fuse_single_qubit_gates(&circuit, Some(config)).unwrap();
 ```
 
-#### Key Features
+#### Details
 
-1. **Automatic Identity Elimination**: Gate sequences that result in identity (e.g., X·X, H·H) are automatically removed.
-
-2. **Parameterized Gate Support**: Rotation gates (RX, RY, RZ) and phase gates are fully supported.
-
-3. **Two-Qubit Gate Aware**: Correctly handles circuits with mixed single and two-qubit gates, breaking fusion chains appropriately.
-
-4. **Configurable Limits**: Control minimum/maximum fusion sizes to balance optimization vs. gate complexity.
-
-5. **Preserves Semantics**: The optimized circuit is mathematically equivalent to the original.
+1. Gate sequences that multiply to the identity (for example X·X or H·H) are removed.
+2. Rotation gates (RX, RY, RZ) and phase gates can be fused.
+3. A two-qubit gate ends a fusion chain, so circuits that mix single- and two-qubit gates come out right.
+4. Minimum and maximum fusion sizes are configurable, to trade optimization against the size of the fused gate.
+5. The optimized circuit is mathematically equivalent to the original.
 
 #### Performance
 
-Gate fusion provides significant performance improvements:
+For circuits with many single-qubit gates, fusion typically removes 50 to 80% of the gates and makes simulation 2 to 5 times faster. The fusion analysis is O(n) in circuit size.
 
-- **Circuit Size Reduction**: Typical reduction of 50-80% for circuits with many single-qubit gates
-- **Simulation Speedup**: 2-5x faster simulation for fusion-heavy circuits
-- **Low Overhead**: Fusion analysis is O(n) in circuit size
-
-Benchmark results (on a typical development machine):
+Benchmark results on a typical development machine:
 
 ```
 gate_fusion/fuseable/10q_20g_total200
@@ -108,26 +96,24 @@ matrix_mult_2x2        time:   [8.5 ns 8.6 ns 8.7 ns]
 
 #### Limitations
 
-1. **Single-Qubit Only**: Currently only fuses single-qubit gates. Two-qubit gate fusion is planned for future releases.
-
-2. **Sequential Gates**: Only adjacent gates on the same qubit are fused. Gates separated by other operations (even on different qubits) are not fused.
-
-3. **Matrix Representation Required**: Custom gates without matrix representations cannot be fused.
+1. Only single-qubit gates are fused for now. Two-qubit gate fusion is planned.
+2. Only adjacent gates on the same qubit are fused. Gates separated by other operations, even on different qubits, are not.
+3. Custom gates without a matrix cannot be fused.
 
 ## Architecture
 
-### Matrix Utilities (`matrix_utils.rs`)
+### Matrix utilities (`matrix_utils.rs`)
 
-Provides efficient 2×2 complex matrix operations:
+2×2 complex matrix operations:
 
 - `multiply_2x2`: Matrix multiplication for gate composition
 - `is_identity`: Identity detection with configurable epsilon
 - `matrices_approx_eq`: Approximate equality for floating-point matrices
 - `frobenius_norm`: Matrix norm computation
 
-### Fusion Analysis (`fusion.rs`)
+### Fusion analysis (`fusion.rs`)
 
-Core gate fusion implementation:
+The gate fusion pass itself:
 
 - `FusedGate`: Represents a composite gate from multiple single-qubit gates
 - `find_fusion_chains`: Analyzes circuits to identify fusion opportunities
@@ -136,7 +122,7 @@ Core gate fusion implementation:
 
 ## Testing
 
-The crate includes comprehensive tests covering:
+The tests cover:
 
 - Basic gate fusion (Clifford gates, rotation gates)
 - Identity elimination (self-inverse gates)
@@ -152,7 +138,7 @@ cargo test --package ferriq-compiler
 
 ## Benchmarking
 
-Performance benchmarks are available to measure fusion overhead and effectiveness:
+Benchmarks measure what fusion costs and how much it removes:
 
 ```bash
 cargo bench --package ferriq-compiler
@@ -168,13 +154,13 @@ Benchmarks include:
 
 ## Examples
 
-See [`examples/gate_fusion.rs`](examples/gate_fusion.rs) for comprehensive usage examples:
+[`examples/gate_fusion.rs`](examples/gate_fusion.rs) has usage examples:
 
 ```bash
 cargo run --package ferriq-compiler --example gate_fusion
 ```
 
-Examples demonstrate:
+It covers:
 
 1. Simple fusion of Clifford gates
 2. Fusion of parameterized rotation gates
@@ -182,26 +168,18 @@ Examples demonstrate:
 4. Identity elimination
 5. Custom fusion configurations
 
-## Future Work
+## Planned work
 
-Planned enhancements:
-
-1. **Two-Qubit Gate Fusion**: Combine sequences like CX-CX or CZ-CZ
-2. **Peephole Optimizations**: Pattern-based gate replacements (e.g., H-X-H → Z)
-3. **Commutation-Based Fusion**: Reorder commuting gates to create fusion opportunities
-4. **Hardware-Specific Compilation**: Target native gate sets for specific quantum hardware
-5. **Circuit Synthesis**: Decompose fused gates into hardware-native operations
+1. Two-qubit gate fusion, for sequences like CX-CX or CZ-CZ
+2. Peephole rewrites based on patterns (for example H-X-H → Z)
+3. Fusion across commuting gates, by reordering them first
+4. Compilation to the native gate sets of specific hardware
+5. Decomposing fused gates into native hardware operations
 
 ## Contributing
 
-Contributions are welcome! Areas for improvement:
-
-- Additional optimization passes
-- Performance improvements
-- Extended gate fusion heuristics
-- Hardware-specific optimizations
-- Documentation and examples
+Contributions are welcome. Useful areas are new optimization passes, speed, better fusion heuristics, hardware-specific optimizations, documentation and examples.
 
 ## License
 
-MIT OR Apache-2.0 (same as Ferriq project)
+MIT OR Apache-2.0, the same as the rest of Ferriq

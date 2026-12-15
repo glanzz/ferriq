@@ -1,14 +1,14 @@
 ---
 myst:
   html_meta:
-    description: "Testing Ferriq — unit, integration, doc, and property-based tests, end-to-end suites, Python pytest, and Criterion benchmarks."
+    description: "Testing Ferriq: unit, integration, doc, and property-based tests, end-to-end suites, Python pytest, and Criterion benchmarks."
 ---
 
 # Testing
 
-Ferriq leans heavily on tests — from doc tests to property-based
-semantic-equivalence checks. This page shows what exists and what new code
-is expected to add.
+Ferriq has several layers of tests, from doc tests to property-based
+semantic-equivalence checks. This page lists what exists and what new code
+should add.
 
 ## Running the suites
 
@@ -30,17 +30,18 @@ cd ferriq-py && maturin develop && pytest
 
 ### Unit tests
 
-Live next to the code in `#[cfg(test)] mod tests` blocks. Fast checks of a
-single function or type.
+These sit next to the code in `#[cfg(test)] mod tests` blocks and check a
+single function or type quickly.
 
 ### Doc tests
 
 Every rustdoc example compiles and runs under `cargo test`. Prefer doc
-tests for public API examples — they document and verify at once.
+tests for public API examples, since they document and check the API in
+one place.
 
 ### Integration / end-to-end tests
 
-Each crate has a `tests/` directory. Highlights:
+Each crate has a `tests/` directory. The main suites:
 
 | Suite | Verifies |
 |-------|----------|
@@ -65,14 +66,14 @@ sampling deterministic in tests.
 
 ## What new code needs
 
-- **Bug fix** → a regression test that fails without the fix.
-- **New gate** → matrix correctness, unitarity, and application tests
-  against a known state.
-- **Optimization pass** → semantic-equivalence property tests plus
-  before/after gate-count assertions.
-- **Simulator/engine change** → run `kernel_correctness` and the e2e
-  suites; add cases for new configuration paths.
-- **Python API change** → pytest coverage in `ferriq-py/tests/`.
+- A bug fix needs a regression test that fails without the fix.
+- A new gate needs tests for matrix correctness, unitarity, and application
+  to a known state.
+- An optimization pass needs semantic-equivalence property tests plus
+  before and after gate-count assertions.
+- A simulator or engine change should run `kernel_correctness` and the e2e
+  suites, and add cases for new configuration paths.
+- A Python API change needs pytest coverage in `ferriq-py/tests/`.
 
 ## Benchmarks
 
@@ -84,11 +85,12 @@ cargo bench -p ferriq-state  # one crate
 ```
 
 Python micro-benchmarks live in `ferriq-py/tests/benchmarks/`. For
-performance PRs, include before/after Criterion output.
+performance PRs, include before and after Criterion output.
 
 ## CI
 
 GitHub Actions (`.github/workflows/ci.yml`) runs formatting, clippy (with
-`-D warnings`), build, and tests on every push and PR to `main`/`develop`.
+`-D warnings`), build, tests, a coverage check and a dependency audit on
+every push and PR to `main` or `develop`.
 The docs site is built by `.github/workflows/docs.yml`
 ([details](documentation.md)).

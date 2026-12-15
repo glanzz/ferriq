@@ -1,8 +1,8 @@
-//! # Ferriq — high-performance quantum computing SDK in Rust
+//! # Ferriq: an exact state-vector quantum simulator in Rust
 //!
-//! This is the umbrella crate: it re-exports the Ferriq subcrates and provides
-//! [`QuantumCircuit`], a fluent circuit builder, so a single dependency on
-//! `ferriq` is all you need to build and simulate circuits.
+//! This is the umbrella crate. It re-exports the Ferriq subcrates and adds
+//! [`QuantumCircuit`], a circuit builder with chained methods, so one
+//! dependency on `ferriq` is enough to build and simulate circuits.
 //!
 //! # Quick start
 //!
@@ -19,7 +19,7 @@
 //! assert_eq!(counts.get("01") + counts.get("10"), 0);
 //! ```
 //!
-//! Parameterized circuits chain just as naturally:
+//! Parameterized circuits chain the same way:
 //!
 //! ```
 //! use ferriq::QuantumCircuit;
@@ -40,11 +40,12 @@
 //! | [`sim`] | `ferriq-sim` | [`Simulator`], VQE/QAOA helpers, gradients |
 //! | [`state`] | `ferriq-state` | State vectors, density matrices, measurement, observables |
 //! | [`compiler`] | `ferriq-compiler` | Circuit optimization passes |
+//! | [`qasm`] | `ferriq` | OpenQASM 2.0 import ([`qasm::parse_qasm2`]) |
 //! | `backend` | `ferriq-backend` | Experimental: hardware backends, transpiler, routing (feature `experimental-backend`) |
 //!
-//! The most common types are re-exported at the crate root; `use
-//! ferriq::prelude::*;` pulls in everything needed for typical usage,
-//! including the full standard gate set.
+//! The most common types are re-exported at the crate root. `use
+//! ferriq::prelude::*;` brings in what typical code needs, including the full
+//! standard gate set.
 
 // Opt-in (`mimalloc` feature) global allocator swap. A `#[global_allocator]`
 // is process-wide, so this stays off by default -- a library shouldn't
@@ -64,8 +65,13 @@ pub use ferriq_sim as sim;
 pub use ferriq_state as state;
 
 mod circuit;
+pub mod qasm;
 
 pub use circuit::QuantumCircuit;
+
+/// Workload definitions shared by the end-to-end benchmarks and the Qiskit
+/// cross-validation harness (see `BENCHMARKS.md`).
+pub mod bench_workloads;
 
 // Most-used types at the crate root
 pub use ferriq_core::{
