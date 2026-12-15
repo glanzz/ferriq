@@ -56,7 +56,7 @@ impl GateFusion {
         }
     }
 
-    /// Attach a shared fusion-structure cache. See [`GateFusion::cache`]
+    /// Attach a shared fusion-structure cache. See `GateFusion::cache`
     /// field docs for what is (and isn't) cached.
     pub fn with_cache(mut self, cache: Arc<FusionStructureCache>) -> Self {
         self.cache = Some(cache);

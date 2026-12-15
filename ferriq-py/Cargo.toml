@@ -6,7 +6,8 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-rust-version.workspace = true
+# pyo3 0.30 needs Rust 1.85, newer than the rest of the workspace.
+rust-version = "1.85"
 description = "Python bindings for the Ferriq quantum simulator"
 # Shipped to PyPI as a wheel built with maturin, not to crates.io.
 publish = false
@@ -18,20 +19,25 @@ ibm-quantum = []
 [lib]
 name = "ferriq"
 crate-type = ["cdylib"]
+# This is the PyO3 extension module shipped to PyPI as a wheel, and its lib name
+# collides with the `ferriq` library crate when running `cargo doc` across the
+# workspace. The documented library is the `ferriq` crate, so exclude this one
+# from rustdoc to resolve the output-path collision.
+doc = false
 
 [dependencies]
 # PyO3 for Python bindings
-pyo3 = { version = "0.21", features = ["extension-module", "abi3-py39", "num-complex"] }
-numpy = "0.21"
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py39", "num-complex"] }
+numpy = "0.30"
 
 # Ferriq crates (minimal set for Phase 0)
-ferriq-core = { path = "../ferriq-core" }
-ferriq-gates = { path = "../ferriq-gates" }
+ferriq-core.workspace = true
+ferriq-gates.workspace = true
 # Phase 5: Advanced features - backends and compiler
-ferriq-state = { path = "../ferriq-state" }
-ferriq-sim = { path = "../ferriq-sim" }
-ferriq-backend = { path = "../ferriq-backend", features = ["local-simulator", "ibm-quantum"] }
-ferriq-compiler = { path = "../ferriq-compiler" }
+ferriq-state.workspace = true
+ferriq-sim.workspace = true
+ferriq-backend = { workspace = true, features = ["local-simulator", "ibm-quantum"] }
+ferriq-compiler.workspace = true
 
 # Utility crates
 num-complex.workspace = true

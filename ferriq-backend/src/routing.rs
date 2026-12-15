@@ -239,7 +239,7 @@ impl SwapGate {
 /// SABRE routing algorithm
 ///
 /// SWAP-based Approximate BidirectionalRoutEr
-/// Reference: https://arxiv.org/abs/1809.02573
+/// Reference: <https://arxiv.org/abs/1809.02573>
 pub struct SabreRouter {
     /// Lookahead window size
     #[allow(dead_code)]

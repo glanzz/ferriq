@@ -69,6 +69,11 @@ jobs:
       - name: Run doc tests
         run: cargo test --doc --verbose --workspace --exclude ferriq-py
 
+      - name: Check API docs build without warnings
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --no-deps --workspace --exclude ferriq-py
+
   test-default-features:
     # Catches tests that only compile with optional features turned on, so a
     # plain `cargo test` works for new contributors.
@@ -164,11 +169,7 @@ jobs:
         run: cargo deny check licenses sources bans
 
       - name: Run security audit
-        # RUSTSEC-2025-0020 / RUSTSEC-2026-0177: pyo3 0.21.2, used only by
-        # the optional ferriq-py Python bindings crate (built separately via
-        # maturin, excluded from the Rust checks above). Upgrading pyo3 to
-        # >=0.29 is a breaking change to ferriq-py's API tracked separately.
-        run: cargo audit --ignore RUSTSEC-2025-0020 --ignore RUSTSEC-2026-0177
+        run: cargo audit
 
   # docs:
   #   name: Documentation

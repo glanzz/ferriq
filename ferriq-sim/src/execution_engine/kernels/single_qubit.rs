@@ -1,7 +1,7 @@
 //! Single-qubit gate application kernels
 //!
 //! All kernels process the state in cache-sized blocks. Parallel execution
-//! splits the state into blocks of at least [`MIN_PAR_BLOCK`] amplitudes so
+//! splits the state into blocks of at least `MIN_PAR_BLOCK` amplitudes so
 //! rayon tasks stay coarse-grained: the old per-pair task splitting spent
 //! more time in fork/join than in the actual complex arithmetic (issue #76).
 

@@ -61,8 +61,7 @@ pub fn run_batch_expectation(
 }
 
 /// `AdaptiveState` -> `DenseState`, converting only when the state didn't
-/// already settle dense — mirrors `ferriq::bench_workloads::run_to_dense`,
-/// as a `Result`-returning helper instead of a panicking one.
+/// already settle dense.
 fn to_dense(state: AdaptiveState) -> Result<DenseState> {
     match state {
         AdaptiveState::Dense(dense) => Ok(dense),

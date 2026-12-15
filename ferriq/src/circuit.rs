@@ -33,7 +33,13 @@ use std::sync::Arc;
 
 /// A quantum circuit under construction, with Qiskit-style gate methods
 ///
-/// See the [module documentation](self) for the error-handling contract.
+/// # Error handling
+///
+/// Gate methods return `&mut Self`, so calls chain without `.unwrap()`. The
+/// first error, such as a qubit index out of range, is recorded, and later
+/// gate calls do nothing. The error comes back from [`QuantumCircuit::build`]
+/// or [`QuantumCircuit::simulate`], so it can't be ignored by accident and
+/// nothing panics.
 #[derive(Debug)]
 pub struct QuantumCircuit {
     circuit: Circuit,
