@@ -54,7 +54,6 @@ html_short_title = "Ferriq"
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
 html_favicon = "_static/favicon.svg"
-html_logo = "_static/logo.svg"
 
 # Canonical base URL of the deployed site (GitHub Pages). Required by
 # sphinx-sitemap and used to emit <link rel="canonical"> tags — both matter
