@@ -5,8 +5,7 @@
 //! [`crate::cache::CircuitFingerprint::structural`], a hash of gate names
 //! and qubit targets that leaves out gate parameters. Motivation: a VQE/QAOA
 //! outer loop recompiles the *same-shaped* circuit hundreds of times with
-//! only rotation angles differing (see BENCHMARKS.md's own methodology
-//! note: "One benchmark iteration = one full cost-function evaluation").
+//! only rotation angles differing.
 //!
 //! **Why caching block *structure* (not the compiled circuit) is safe.**
 //! `crate::cached_compiler::CachedCompiler` already caches *entire compiled

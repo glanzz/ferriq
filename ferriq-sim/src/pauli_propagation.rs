@@ -380,7 +380,7 @@ pub enum RecommendedBackend {
 }
 
 /// Qubit count above which materializing a statevector starts to dominate
-/// runtime/memory on the reference machine documented in `BENCHMARKS.md`
+/// runtime and memory on a typical machine
 /// (well under the ~30-qubit hard wall, since this is a "prefer the cheaper
 /// path" threshold, not a capability limit).
 const STATEVECTOR_COMFORTABLE_QUBITS: usize = 20;

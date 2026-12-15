@@ -50,8 +50,7 @@
 // Opt-in (`mimalloc` feature) global allocator swap. A `#[global_allocator]`
 // is process-wide, so this stays off by default -- a library shouldn't
 // force an allocator choice on every binary that links it -- but is
-// available for applications (and this crate's own benchmarks) that want
-// it. See BENCHMARKS.md for the measured effect.
+// available for applications that want it.
 #[cfg(feature = "mimalloc")]
 #[global_allocator]
 static GLOBAL_ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
@@ -68,10 +67,6 @@ mod circuit;
 pub mod qasm;
 
 pub use circuit::QuantumCircuit;
-
-/// Workload definitions shared by the end-to-end benchmarks and the Qiskit
-/// cross-validation harness (see `BENCHMARKS.md`).
-pub mod bench_workloads;
 
 // Most-used types at the crate root
 pub use ferriq_core::{
