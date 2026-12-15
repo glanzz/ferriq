@@ -54,8 +54,10 @@ gate set:
 ## Noise (`ferriq.noise`, re-exported at top level)
 
 `DepolarizingChannel`, `AmplitudeDamping`, `PhaseDamping`, `ReadoutError`,
-and `HardwareNoiseModel` (with `add_gate_error(gate_name, channel)`). See
-the [noise guide](../guide/noise.md).
+and `HardwareNoiseModel(num_qubits)`, which you set per qubit and per pair
+with `set_two_qubit_gate`, `set_single_qubit_fidelity`, `set_readout_error`,
+`set_qubit_t1` and `set_qubit_t2`, or build from a device preset such as
+`HardwareNoiseModel.ibm_falcon_5q()`. See the [noise guide](../guide/noise.md).
 
 ## Compiler
 
