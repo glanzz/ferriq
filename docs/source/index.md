@@ -1,7 +1,7 @@
 ---
 myst:
   html_meta:
-    description: "Ferriq is an exact state-vector quantum simulator written in Rust, with Python bindings. Its results are checked against Qiskit, qsim and qulacs, and it is faster than Qiskit Aer on 19 of 20 benchmarked workloads."
+    description: "Ferriq is an exact state-vector quantum simulator written in Rust, with Python bindings. It is built for variational algorithms such as VQE and QAOA, and can stand in for Qiskit's statevector primitives."
     keywords: "quantum computing, quantum simulator, Rust, Python, VQE, QAOA, quantum circuits, Ferriq"
 ---
 
@@ -12,9 +12,8 @@ myst:
   <h1>A quantum simulator in Rust</h1>
   <p class="ferriq-tagline">
     Ferriq simulates quantum circuits exactly, with Python bindings and
-    qubit checks at compile time. Its results are checked against Qiskit,
-    qsim and qulacs. It is faster than Qiskit Aer on 19 of 20 benchmarked
-    workloads, and faster than qulacs on all 12 that qulacs covers.
+    qubit checks at compile time. It is built for variational algorithms
+    such as VQE and QAOA.
   </p>
   <div class="ferriq-buttons">
     <a class="ferriq-btn ferriq-btn-primary" href="getting-started/quickstart-rust.html">Get started&nbsp;→</a>
@@ -58,57 +57,14 @@ print(result.state_vector)
 
 ::::
 
-## Benchmarks
-
-Before any timing counts, the suite checks Ferriq's output against Qiskit (to
-1e-12), qsim (to 5e-6) and qulacs (to 1e-12) on the same circuits.
-[BENCHMARKS.md](https://github.com/glanzz/simq/blob/main/BENCHMARKS.md) has
-the method, all 20 workloads and the one workload Ferriq loses.
-`./benchmarks/run.sh` reproduces it.
-
-```{raw} html
-<div class="ferriq-chart-wrap">
-  <img class="only-light ferriq-chart-img" src="_static/benchmarks/results-light.svg"
-       alt="Ferriq, Qiskit, qsim and qulacs: median time per full evaluation, log scale.">
-  <img class="only-dark ferriq-chart-img" src="_static/benchmarks/results-dark.svg"
-       alt="Ferriq, Qiskit, qsim and qulacs: median time per full evaluation, log scale.">
-</div>
-```
-<p class="ferriq-chart-hint">Scroll to see the full chart &rarr;</p>
-
-*4 to 16 qubits, VQE, QAOA and GHZ sampling. In the full suite Ferriq is
-faster than Qiskit Aer on 19 of 20 workloads (1.5x to 72.6x) and faster than
-Qiskit's exact Statevector on all 20 (2.7x to 2534x). The closest competitor
-was [qulacs](https://github.com/qulacs/qulacs), which Ferriq beats on every
-covered workload by 1.0x to 1.9x.*
-
-```{raw} html
-<div class="ferriq-chart-wrap">
-  <img class="only-light ferriq-chart-img--wide" src="_static/benchmarks/results-scaling-light.svg"
-       alt="Ferriq, Aer and qulacs from 20 to 30 qubits, log scale. At 30 qubits the state does not fit in memory, shown as a dashed marker.">
-  <img class="only-dark ferriq-chart-img--wide" src="_static/benchmarks/results-scaling-dark.svg"
-       alt="Ferriq, Aer and qulacs from 20 to 30 qubits, log scale. At 30 qubits the state does not fit in memory, shown as a dashed marker.">
-</div>
-```
-<p class="ferriq-chart-hint">Scroll to see the full chart &rarr;</p>
-
-*Same machine, 20 to 30 qubits. Ferriq is still fastest at 28 qubits (a
-4 GiB state). At 30 qubits a dense state vector needs 16 GiB and the machine
-has 15 GiB, so every simulator stops there. Ferriq returns an error instead
-of aborting.*
-
-Ferriq loses one workload in the suite: a deep QFT at 16 qubits. Its gates
-act on qubits far apart, and Ferriq's fusion pass only combines nearby gates.
-BENCHMARKS.md explains the loss along with the wins.
-
 ## What you get
 
 ::::{grid} 1 2 2 3
 :gutter: 3
 
-:::{grid-item-card} Checked speed
-Faster than Qiskit Aer on 19 of 20 benchmarked workloads, and faster than
-qulacs on all 12 it covers. The numbers are above.
+:::{grid-item-card} Works with Qiskit
+Drop-in versions of Qiskit's V2 Sampler and Estimator primitives, so
+existing Qiskit code can run on Ferriq by changing one class.
 :::
 
 :::{grid-item-card} Qubit checks at compile time

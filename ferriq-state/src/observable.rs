@@ -7,10 +7,10 @@
 //! # Pauli Operators
 //!
 //! The four single-qubit Pauli operators:
-//! - I: Identity [[1,0],[0,1]]
-//! - X: Bit flip [[0,1],[1,0]]
-//! - Y: Phase flip [[0,-i],[i,0]]
-//! - Z: Phase flip [[1,0],[0,-1]]
+//! - I: Identity `[[1,0],[0,1]]`
+//! - X: Bit flip `[[0,1],[1,0]]`
+//! - Y: Bit and phase flip `[[0,-i],[i,0]]`
+//! - Z: Phase flip `[[1,0],[0,-1]]`
 //!
 //! # Pauli Strings
 //!

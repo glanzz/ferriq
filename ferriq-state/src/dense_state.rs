@@ -616,7 +616,7 @@ impl DenseState {
     /// Get probabilities for all computational basis states
     ///
     /// # Returns
-    /// Vector of probabilities, where probabilities[i] = |amplitude[i]|^2
+    /// Vector of probabilities, where `probabilities[i] = |amplitude[i]|^2`
     ///
     /// This method uses SIMD acceleration when available for improved performance.
     pub fn get_all_probabilities(&self) -> Vec<f64> {

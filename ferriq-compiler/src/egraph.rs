@@ -14,7 +14,7 @@
 //! `S,S,S,S -> I` compose automatically into `T^8 = I` without that fact
 //! ever being stated directly. This module runs that search per
 //! single-qubit gate chain (the same chain concept
-//! [`crate::fusion::find_fusion_chains`] uses) via the `egg` crate, then
+//! `crate::fusion::find_fusion_chains` uses) via the `egg` crate, then
 //! extracts the lowest-gate-count equivalent sequence found.
 //!
 //! # Correctness: rewrites are "up to a uniform scalar," and why that's safe
