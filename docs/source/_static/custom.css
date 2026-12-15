@@ -402,55 +402,6 @@ article table.docutils th {
   font-weight: 600;
 }
 
-/* ---------------------------------------------------- benchmark charts -- */
-
-/* The benchmark SVGs are data-dense (up to 6 series x 4 qubit sizes x 3
-   panels) at a fixed native resolution; shrinking them to fit a phone
-   screen makes every label illegible. Below the breakpoint, keep them at
-   native size inside a horizontally-scrollable strip instead -- the same
-   trade-off browsers make for wide tables and code blocks. Above it, the
-   content column is comfortably wider than the chart, so let it just
-   scale to fill it. */
-.ferriq-chart-wrap {
-  overflow-x: auto;
-  margin: 1.75rem 0;
-  -webkit-overflow-scrolling: touch;
-}
-
-.ferriq-chart-wrap img {
-  display: block;
-  height: auto;
-  max-width: none;
-}
-
-.ferriq-chart-wrap img.ferriq-chart-img {
-  width: 914px;
-}
-
-.ferriq-chart-wrap img.ferriq-chart-img--wide {
-  width: 980px;
-}
-
-.ferriq-chart-hint {
-  display: none;
-  font-size: 0.85rem;
-  color: var(--color-foreground-secondary);
-  margin: -1.25rem 0 1.5rem;
-}
-
-@media (min-width: 64em) {
-  .ferriq-chart-wrap img {
-    width: 100%;
-    max-width: 100%;
-  }
-}
-
-@media (max-width: 63.9em) {
-  .ferriq-chart-hint {
-    display: block;
-  }
-}
-
 /* ------------------------------------------------------------- misc ----- */
 
 /* Slightly tighter tables */
