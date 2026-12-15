@@ -4,7 +4,7 @@ use crate::noise::channels::{
 use ferriq_core::noise::hardware::HardwareNoiseModel as RustHardwareNoiseModel;
 use pyo3::prelude::*;
 
-#[pyclass(name = "HardwareNoiseModel")]
+#[pyclass(from_py_object, name = "HardwareNoiseModel")]
 #[derive(Clone)]
 pub struct PyHardwareNoiseModel {
     pub inner: RustHardwareNoiseModel,

@@ -18,7 +18,7 @@ pub mod standard;
 
 /// Register gate types with the Python module
 pub fn register(py: Python, m: &Bound<'_, PyModule>) -> PyResult<()> {
-    let gates_module = PyModule::new_bound(py, "gates")?;
+    let gates_module = PyModule::new(py, "gates")?;
 
     // Register submodules
     standard::register(py, &gates_module)?;

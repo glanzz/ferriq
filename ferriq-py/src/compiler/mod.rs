@@ -4,7 +4,7 @@ use crate::core::circuit::PyCircuit;
 use ferriq_compiler::{create_compiler, CircuitAnalysis, Compiler, OptimizationLevel};
 use pyo3::prelude::*;
 
-#[pyclass(name = "OptimizationLevel")]
+#[pyclass(from_py_object, name = "OptimizationLevel")]
 #[derive(Clone, Copy)]
 pub enum PyOptimizationLevel {
     O0 = 0,
@@ -44,7 +44,7 @@ impl PyCompiler {
 
         // Run compilation
         // We release GIL because compilation might be expensive
-        py.allow_threads(|| self.inner.compile(&mut cloned_circuit))
+        py.detach(|| self.inner.compile(&mut cloned_circuit))
             .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string()))?;
 
         // Return new PyCircuit
