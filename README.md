@@ -27,7 +27,7 @@ The `experimental-backend` feature adds hardware backends (IBM Quantum through Q
 ferriq = "0.1"
 ```
 
-To follow `main` instead, use `ferriq = { git = "https://github.com/glanzz/simq" }`. The Python bindings are not on PyPI yet. Build them with maturin as described in [Installation](https://glanzz.github.io/simq/getting-started/installation.html).
+To follow `main` instead, use `ferriq = { git = "https://github.com/glanzz/simq" }`. For Python 3.9 or later, run `pip install ferriq`. PyPI has wheels for Linux and Windows. On macOS, pip builds Ferriq from source until the macOS wheels are up, so you need Rust installed first. [Installation](https://glanzz.github.io/simq/getting-started/installation.html) has the details.
 
 ```rust
 use ferriq::QuantumCircuit;
@@ -111,8 +111,8 @@ qc.measure_all()
 counts = FerriqSampler(seed=7).run([qc], shots=1000).result()[0].data.meas.get_counts()
 ```
 
-This needs Qiskit 1.2 or later (`pip install "ferriq[qiskit]"` once the
-wheels are on PyPI). Parameter sweeps and observable arrays work as they do
+This needs Qiskit 1.2 or later (`pip install "ferriq[qiskit]"`).
+Parameter sweeps and observable arrays work as they do
 in Qiskit. Measurements must come at the end of the circuit; mid-circuit
 measurement, reset and classical control flow raise an error. The
 [Qiskit guide](https://glanzz.github.io/simq/guide/qiskit.html) has the
