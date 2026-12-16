@@ -54,26 +54,21 @@ of the individual matrices (rightmost applied first).
 ## Pipelines
 
 Passes compose into pipelines that run until a fixed point or a
-configurable iteration budget. See these runnable demos in
-`ferriq-compiler/examples/`:
+configurable iteration budget. Full code and captured output for all of the
+following are on the
+[gates and compiler examples page](../examples/gates-compiler.md):
 
-| Example | Shows |
-|---------|-------|
-| `pipeline_demo.rs` | Basic pass pipeline |
-| `advanced_pipeline_demo.rs` | Multi-pass pipelines with cost models |
-| `gate_fusion.rs` | Fusion in isolation |
-| `commutation_demo.rs` | Commutation analysis |
-| `template_matching_demo.rs` | Template-based rewrites |
-| `gate_decomposition.rs` | Decomposing multi-qubit gates |
-| `circuit_analysis.rs` | Depth/width/gate-count analysis |
-| `lazy_evaluation.rs`, `caching_demo.rs` | Lazy pass evaluation and result caching |
-| `execution_plan_demo.rs` | Building execution plans for the simulator |
-
-Run any of them with:
-
-```bash
-cargo run -p ferriq-compiler --example pipeline_demo
-```
+| Shows | Gallery entry |
+|-------|---------------|
+| Basic pass pipeline | [Optimization pipeline and levels](../examples/gates-compiler.md#optimization-pipeline-and-levels) |
+| Multi-pass pipelines with cost models | [Advanced pipeline: adaptive and hardware-aware compilation](../examples/gates-compiler.md#advanced-pipeline-adaptive-and-hardware-aware-compilation) |
+| Fusion in isolation | [Gate fusion](../examples/gates-compiler.md#gate-fusion) |
+| Commutation analysis | [Gate commutation rules](../examples/gates-compiler.md#gate-commutation-rules) |
+| Template-based rewrites | [Template matching](../examples/gates-compiler.md#template-matching) |
+| Decomposing multi-qubit gates | [Gate decomposition](../examples/gates-compiler.md#gate-decomposition) |
+| Depth/width/gate-count analysis | [Circuit analysis and resource estimation](../examples/gates-compiler.md#circuit-analysis-and-resource-estimation) |
+| Lazy pass evaluation and result caching | [Lazy gate evaluation](../examples/gates-compiler.md#lazy-gate-evaluation) and [Compilation caching](../examples/gates-compiler.md#compilation-caching) |
+| Building execution plans for the simulator | [Execution planning](../examples/gates-compiler.md#execution-planning) |
 
 ## Writing your own pass
 

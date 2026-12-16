@@ -53,13 +53,17 @@ print(f"Measurement counts: {counts}")
 
 ## Noise simulation
 
-Attach a hardware noise model to make simulations realistic:
+Attach a hardware noise model to make simulations realistic. The
+constructor takes the qubit count, and fidelities are set per qubit and
+per coupled pair:
 
 ```python
 import ferriq
 
-noise_model = ferriq.HardwareNoiseModel()
-noise_model.add_gate_error("cx", ferriq.DepolarizingChannel(0.01))
+noise_model = ferriq.HardwareNoiseModel(2)
+noise_model.set_single_qubit_fidelity(0, 0.99)
+noise_model.set_single_qubit_fidelity(1, 0.99)
+noise_model.set_two_qubit_gate(0, 1, fidelity=0.95, duration_us=0.3)
 
 config = ferriq.SimulatorConfig(noise_model=noise_model, shots=1000)
 simulator = ferriq.Simulator(config)

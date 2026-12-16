@@ -26,7 +26,7 @@ circuit.add_gate(Arc::new(CNot), &[QubitId::new(0), QubitId::new(1)])?;
 To add a custom gate, implement the `Gate` trait and pass an `Arc` of your
 type anywhere a standard gate goes. The full walkthrough is in
 [CUSTOM_GATES_GUIDE.md](https://github.com/glanzz/ferriq/blob/main/ferriq-gates/CUSTOM_GATES_GUIDE.md)
-and `ferriq-gates/examples/custom_gates_tutorial.rs`.
+and [Custom gate construction](../examples/gates-compiler.md#custom-gate-construction).
 
 ## Compile-time matrix caching
 
@@ -64,8 +64,9 @@ computation. Gate matrices are never approximated or snapped to a grid.
 
 The full design document is
 [COMPILE_TIME_CACHING.md](https://github.com/glanzz/ferriq/blob/main/ferriq-gates/COMPILE_TIME_CACHING.md),
-and `ferriq-gates/examples/lookup_table_demo.rs` demonstrates the lookup
-tables directly.
+and
+[Lookup tables for small-angle rotations](../examples/gates-compiler.md#lookup-tables-for-small-angle-rotations)
+demonstrates the lookup tables directly.
 
 ## Procedural macros
 

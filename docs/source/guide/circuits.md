@@ -77,18 +77,20 @@ circuit.add_gate(Arc::new(CNot), &[QubitId::new(0), QubitId::new(1)])?;
 `ferriq-core` ships a circuit validation module that checks structural
 invariants (qubit bounds, gate arity, connectivity constraints where
 applicable) before execution. The builders run these checks for you. If you
-construct circuits by hand, run validation yourself, as
-`ferriq-core/examples/circuit_validation.rs` shows.
+construct circuits by hand, run validation yourself — see
+[Circuit validation and DAG analysis](../examples/circuits.md#circuit-validation-and-dag-analysis)
+for a full runnable example.
 
 ## Visualization and debugging
 
 - `qc.to_ascii()` or the `ascii_renderer` module draws a circuit as ASCII
-  art (`ferriq-core/examples/ascii_circuit.rs`).
+  art — see [ASCII circuit rendering](../examples/circuits.md#ascii-circuit-rendering).
 - `latex_renderer` writes circuit diagrams as LaTeX for papers.
-- `bloch_sphere` draws single-qubit states
-  (`ferriq-core/examples/bloch_sphere.rs`).
+- `bloch_sphere` draws single-qubit states — see
+  [Bloch sphere visualization](../examples/circuits.md#bloch-sphere-visualization).
 - The circuit debugger steps through a circuit gate by gate so you can
-  inspect the state in between (`ferriq-core/examples/circuit_debugger.rs`).
+  inspect the state in between — see
+  [Circuit debugger](../examples/circuits.md#circuit-debugger).
 
 ## Importing OpenQASM 2
 
@@ -124,11 +126,12 @@ The importer also rejects programs over fixed size limits, such as more than
 ## Serialization
 
 Circuits serialize to and from JSON with `serde`. See the `serialization`
-module and `ferriq-core/examples/circuit_serialization.rs`.
+module and
+[Circuit serialization and caching](../examples/circuits.md#circuit-serialization-and-caching).
 
 ## Parameterized circuits
 
 Rotation gates accept `f64` angles directly. For symbolic parameters that
 you bind later (parameter sweeps, VQE), `ferriq-core` provides `Parameter`,
 `ParameterId`, and a `ParameterRegistry`; see
-`ferriq-core/examples/parameter_tracking.rs`.
+[Parameter tracking for VQE and QAOA](../examples/circuits.md#parameter-tracking-for-vqe-and-qaoa).

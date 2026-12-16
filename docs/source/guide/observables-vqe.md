@@ -46,14 +46,6 @@ let energy = |theta: f64| {
 
 ## A complete VQE loop
 
-The runnable example `ferriq/examples/vqe_fluent.rs` optimizes RY(θ)|0⟩
-against H = Z with gradient descent and converges to the ground state
-energy −1 at θ = π:
-
-```bash
-cargo run -p ferriq --example vqe_fluent
-```
-
 The core of the loop is nothing more than the energy function above plus a
 central finite-difference gradient:
 
@@ -62,7 +54,11 @@ let grad = (energy(theta + eps) - energy(theta - eps)) / (2.0 * eps);
 theta -= learning_rate * grad;
 ```
 
-Exact gate matrices make finite differences reliable at any angle.
+Exact gate matrices make finite differences reliable at any angle. For a
+runnable version of this exact loop — optimizing RY(θ)|0⟩ against H = Z,
+converging to the ground state energy −1 at θ = π — see
+[Minimal VQE with gradient descent](../examples/index.md#minimal-vqe-with-gradient-descent)
+in the examples gallery.
 
 ## Gradient methods
 
@@ -76,8 +72,10 @@ The `ferriq_sim::gradient` module has several methods:
 | Reverse-mode autodiff | `autodiff` (`ReverseTape`, `HybridAD`) | Scales to many parameters |
 | Batch evaluation | `batch`, `batch_advanced` | Parallel energy/gradient batches, grid search, importance sampling |
 
-`gradient_fallback.rs` (in `ferriq-sim/examples/`) shows how it falls back to
-another method when a gate has no analytic rule.
+See
+[Gradient computation with automatic fallback](../examples/variational.md#gradient-computation-with-automatic-fallback)
+for a runnable example of falling back to another method when a gate has no
+analytic rule.
 
 ## Classical optimizers
 
@@ -85,8 +83,9 @@ another method when a gate has no analytic rule.
 (`LBFGSOptimizer`) and Nelder-Mead (`NelderMeadOptimizer`), each with a
 config struct. Convergence monitoring is in `gradient::convergence`
 (`ConvergenceMonitor`, `StoppingCriterion`, `BestTracker`). See
-`ferriq-sim/examples/convergence_monitoring.rs` and
-`optimizer_comparison.rs`.
+[Convergence monitoring](../examples/variational.md#convergence-monitoring) and
+[Comparing optimizers on a fixed VQE problem](../examples/variational.md#comparing-optimizers-on-a-fixed-vqe-problem)
+for runnable examples.
 
 ## VQE and QAOA circuit helpers
 
@@ -98,9 +97,8 @@ config struct. Convergence monitoring is in `gradient::convergence`
 
 ## End-to-end examples
 
-| Example | Run with |
-|---------|----------|
-| H₂ molecule ground state (VQE) | `cargo run -p ferriq-sim --example vqe_h2_molecule` |
-| MaxCut (QAOA) | `cargo run -p ferriq-sim --example qaoa_maxcut` |
-| Longer QAOA walkthrough | `cargo run -p ferriq-sim --example qaoa_comprehensive` |
-| Optimizer comparison | `cargo run -p ferriq-sim --example optimizer_comparison` |
+Full code and captured output for all six variational examples — H2
+molecule ground state (VQE), MaxCut (QAOA), QAOA across problems and graph
+topologies, an optimizer comparison, convergence monitoring, and gradient
+computation with automatic fallback — are on the
+[variational algorithms page](../examples/variational.md).

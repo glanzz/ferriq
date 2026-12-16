@@ -36,12 +36,17 @@ profile:
 
 ## Using noise from Python
 
+`HardwareNoiseModel` takes the qubit count up front, then per-qubit and
+per-gate fidelities are set through dedicated methods — there's no generic
+`add_gate_error`:
+
 ```python
 import ferriq
 
-# Build a device-like noise model
-noise_model = ferriq.HardwareNoiseModel()
-noise_model.add_gate_error("cx", ferriq.DepolarizingChannel(0.01))
+# Build a device-like noise model for a 2-qubit device
+noise_model = ferriq.HardwareNoiseModel(2)
+noise_model.set_single_qubit_fidelity(0, 0.99)
+noise_model.set_two_qubit_gate(0, 1, fidelity=0.95, duration_us=0.3)
 
 # Simulate with noise
 config = ferriq.SimulatorConfig(noise_model=noise_model, shots=1000)
@@ -49,9 +54,13 @@ simulator = ferriq.Simulator(config)
 result = simulator.run(circuit)
 ```
 
-[`ferriq-py/examples/noise_simulation.py`](https://github.com/glanzz/ferriq/blob/main/ferriq-py/examples/noise_simulation.py)
-is a commented walkthrough. It builds noise channels, attaches them to a
-hardware model, and compares noisy and ideal measurement distributions.
+Other `HardwareNoiseModel` methods cover the rest of a device profile:
+`set_readout_error(...)`, `set_qubit_t1`, `set_qubit_t2`, and
+`depolarizing_single_gate`, among others.
+
+See
+[Noise simulation](../examples/python.md#noise-simulation) for a complete,
+runnable comparison of ideal and noisy measurement distributions.
 
 ## Tips
 
