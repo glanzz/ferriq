@@ -52,6 +52,19 @@ impl PyCircuit {
         self.inner.depth()
     }
 
+    /// Read a circuit from an OpenQASM 2.0 program.
+    ///
+    /// Measurements in the program are left out of the circuit; use
+    /// `ferriq.parse_qasm` to get them too.
+    ///
+    /// Raises:
+    ///     QasmError: The program could not be read. The message names the
+    ///         line and column.
+    #[staticmethod]
+    fn from_qasm(py: Python<'_>, source: &str) -> PyResult<Self> {
+        super::qasm::circuit_from_qasm(py, source)
+    }
+
     /// String representation for debugging
     fn __repr__(&self) -> String {
         format!(
