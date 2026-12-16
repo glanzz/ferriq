@@ -13,7 +13,7 @@ interfaces: `FerriqSampler` (a `BaseSamplerV2`) and `FerriqEstimator` (a
 
 ## Install
 
-The bridge needs Qiskit 1.2 or later, which is an optional dependency:
+The bridge needs Qiskit 1.2 or a 2.x release, which is an optional dependency:
 
 ```bash
 pip install "ferriq[qiskit]"

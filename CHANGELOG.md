@@ -7,6 +7,11 @@ may change the public API.
 
 ## [Unreleased]
 
+### Changed
+
+- The `qiskit` extra now asks for `qiskit>=1.2,<3`, so a future Qiskit 3
+  isn't installed until Ferriq has been tested against it.
+
 ## [0.2.0]
 
 A Python release. The Rust crates have no code changes since 0.1.0.
