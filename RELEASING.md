@@ -30,8 +30,8 @@ published to crates.io.
 4. Tag the release and push the tag:
 
    ```bash
-   git tag -a v0.1.0 -m "Ferriq 0.1.0"
-   git push origin v0.1.0
+   git tag -a v0.2.0 -m "Ferriq 0.2.0"
+   git push origin v0.2.0
    ```
 
    The tag starts the "Python wheels" workflow. It builds and tests the
