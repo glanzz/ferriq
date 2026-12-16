@@ -1,7 +1,7 @@
 ---
 myst:
   html_meta:
-    description: "Ferriq Rust API reference: rustdoc for the ferriq crate and its subcrates: ferriq-core, ferriq-gates, ferriq-sim, ferriq-state, ferriq-compiler, ferriq-backend."
+    description: "Ferriq Rust API reference: a class-wise index into rustdoc for the ferriq crate and its subcrates: ferriq-core, ferriq-gates, ferriq-sim, ferriq-state, ferriq-compiler, ferriq-backend."
 ---
 
 # Rust API reference
@@ -54,6 +54,153 @@ use ferriq::prelude::*;
 
 The prelude also pulls in the full standard gate set
 (`ferriq_gates::standard::*`) and `std::sync::Arc`.
+
+## Class-wise reference
+
+Rust has no Sphinx autodoc equivalent here; rustdoc fills that role and
+lives on docs.rs. This section is a curated index of the types most
+developers touch, each with a purpose line, its key methods, and a link
+into rustdoc.
+
+The links below point at **crate roots** (`docs.rs/ferriq`,
+`docs.rs/ferriq-core`, and so on), not individual types. Per-type deep
+links (e.g. `docs.rs/ferriq/latest/ferriq/struct.QuantumCircuit.html`)
+start resolving only after the first crates.io publish; until then, use
+the crate-root link and search the page, or build the docs locally with
+the `cargo doc` command above.
+
+### `QuantumCircuit` — fluent circuit builder
+
+Crate: `ferriq`. An ergonomic, panic-free facade over
+[`Circuit`](#circuit--low-level-circuit) with named gate methods, so
+circuits read like the algorithm they implement. Gate methods return
+`&mut Self` and chain; the first error (e.g. a qubit index out of range)
+is recorded and later calls become no-ops, so nothing panics mid-build.
+The error surfaces when you call `build` or one of the `simulate*`
+methods.
+
+- `new(num_qubits)`, `with_capacity(num_qubits, capacity)`, `from_qasm2(source)`
+- Gate methods: `h`, `x`, `y`, `z`, `s`, `sdg`, `t`, `tdg`, `sx`, `sxdg`, `rx`, `ry`, `rz`, `p`, `u1`, `u2`, `u3`, `cnot`/`cx`, `cy`, `cz`, `ch`, `cp`, `crx`, `cry`, `crz`, `swap`, `iswap`, `ecr`, `rxx`, `ryy`, `rzz`, `rzx`, `toffoli`/`ccx`, `cswap`, plus the `gate(Arc<dyn Gate>, &[usize])` escape hatch for custom gates
+- `build()` — finalize into a `Circuit`, returning the deferred error if one occurred
+- `simulate()`, `simulate_with_shots(shots)`, `simulate_with_config(config)` — run on the default (or configured) `Simulator`
+- `probabilities()` — exact per-basis-state probabilities, no sampling
+- `expectation_value(&PauliObservable)` — the VQE/QAOA primitive, ⟨ψ|O|ψ⟩ on the exact final state
+- `num_qubits()`, `len()`, `depth()`, `is_empty()`, `error()`, `circuit()`, `to_ascii()`
+
+[docs.rs/ferriq](https://docs.rs/ferriq)
+
+### `Circuit` — low-level circuit
+
+Crate: `ferriq-core`. The immutable-shape circuit representation that
+`QuantumCircuit` builds on top of: a fixed qubit count plus a sequence of
+gate operations, with no gate-name convenience methods.
+
+- `new(num_qubits)`, `with_capacity(num_qubits, capacity)`
+- `add_gate(gate: Arc<dyn Gate>, qubits: &[QubitId])` — validates qubit bounds and appends the operation
+- `num_qubits()`, `len()`, `is_empty()`, `depth()`
+- `operations()`, `operations_slice()`, `gate_counts()`
+- `to_ascii()`, `to_latex()`, `to_dot()` — rendering and visualization
+
+[docs.rs/ferriq-core](https://docs.rs/ferriq-core)
+
+### `CircuitBuilder<const N: usize>` — const-generic builder
+
+Crate: `ferriq-core`. A builder that bakes the qubit count into the type
+parameter `N`, so the compiler rejects out-of-range qubit references and
+cross-circuit qubit mixing before the program ever runs. Use it when a
+circuit's size is known at compile time and you want that checked
+statically rather than with a runtime `Result`.
+
+- `new()`, `with_capacity(capacity)`
+- `qubits()` — all `N` qubit references as a stack-allocated array
+- `qubit(index)` — a single qubit reference, bounds-checked at the type level
+- `apply_gate(gate: Arc<dyn Gate>, qubits: &[Qubit<N>])`
+- `build()` — consumes the builder, returns the underlying `Circuit`
+- `num_qubits()`, `num_operations()`, `is_empty()`, `validate()`, `circuit()`
+
+[docs.rs/ferriq-core](https://docs.rs/ferriq-core)
+
+### `Simulator` and `SimulatorConfig`
+
+Crate: `ferriq-sim`. `Simulator` runs a `Circuit` to a final state,
+optionally optimizing it first and switching between sparse and dense
+storage as the state grows. `SimulatorConfig` controls that behavior:
+shot count, optimization level, memory limit, statistics collection, and
+a seed for reproducible sampling.
+
+**`Simulator`**
+- `new(config: SimulatorConfig)`
+- `run(circuit: &Circuit) -> Result<SimulationResult>`
+- `config()`
+
+**`SimulatorConfig`**
+- `new()`, `fast()`, `accurate()`, `debug()` — presets
+- `with_shots(shots)`, `with_seed(seed)`, `with_optimization(bool)`, `with_optimization_level(level)`, `with_memory_limit(bytes)`, `with_statistics(bool)`, `with_sparse_threshold(threshold)`, `with_fusion_cache_size(size)`
+- `validate()`
+
+[docs.rs/ferriq-sim](https://docs.rs/ferriq-sim)
+
+### `SimulationResult` and `MeasurementCounts`
+
+Crate: `ferriq-sim`. `SimulationResult` is what `Simulator::run` returns:
+the final state plus optional measurement counts and execution
+statistics. It does not implement `Display`; print `result.state` or
+`result.measurements` directly instead of the result itself.
+`MeasurementCounts` holds sampled bitstring counts and does implement
+`Display`, formatted as a sorted top-10 outcome table.
+
+**`SimulationResult`**
+- Fields: `state: AdaptiveState`, `measurements: Option<MeasurementCounts>`, `statistics: Option<ExecutionStatistics>`
+- `num_qubits()`, `total_shots()`, `is_sparse()`, `is_dense()`
+
+**`MeasurementCounts`**
+- `get(bitstring)`, `probability(bitstring)`, `most_common()`, `sorted()`
+- `counts()`, `total_shots()`, `num_outcomes()`, `bitstrings()`
+- `to_probabilities()`
+- Implements `Display`
+
+[docs.rs/ferriq-sim](https://docs.rs/ferriq-sim)
+
+### `PauliObservable`, `PauliString`, and `Pauli`
+
+Crate: `ferriq-state`. Together these express observables for expectation
+value computation (the VQE/QAOA primitive): `Pauli` is a single-qubit
+operator (I, X, Y, Z), `PauliString` is a tensor product of those across
+all qubits, and `PauliObservable` is a weighted sum of Pauli strings.
+
+**`PauliObservable`**
+- `new()`, `from_pauli_string(pauli: PauliString, coeff: f64)`, `single_z(num_qubits, qubit)`
+- `add_term(pauli, coeff)`
+- `num_terms()`, `terms()`
+- `expectation_value(&DenseState)`, `is_diagonal()`
+
+**`PauliString`**
+- `from_str(s)` (also via `FromStr`), `from_paulis(Vec<Pauli>)`, `all_z(num_qubits)`, `identity(num_qubits)`
+- `num_qubits()`, `get(qubit)`, `coeff()`
+- `expectation_value(&DenseState)`, `is_diagonal()`
+
+**`Pauli`** — enum with variants `I`, `X`, `Y`, `Z`; `from_char`, `to_char`, `is_diagonal`, `eigenvalue`
+
+[docs.rs/ferriq-state](https://docs.rs/ferriq-state)
+
+### `StateVector`
+
+Crate: `ferriq-state`. A dense, SIMD-aligned complex amplitude buffer (64-byte
+alignment, for AVX-512 kernels in `ferriq-gates`) — the memory layout
+underneath dense state storage.
+
+[docs.rs/ferriq-state](https://docs.rs/ferriq-state)
+
+### `Gate` trait and `QubitId`
+
+Crate: `ferriq-core`. `Gate` is the trait every gate implements
+(`name()`, `num_qubits()`, plus optional unitarity/Hermiticity/matrix
+hooks); `Circuit::add_gate` and `QuantumCircuit`'s gate methods both take
+an `Arc<dyn Gate>`. `QubitId` is a newtype wrapper around a qubit index,
+used throughout `ferriq-core` instead of a bare `usize` to keep qubit
+references type-distinct.
+
+[docs.rs/ferriq-core](https://docs.rs/ferriq-core)
 
 ## Doc tests
 
