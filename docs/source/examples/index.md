@@ -90,11 +90,11 @@ fn main() {
 
 ## States, measurement, and observables
 
-Full code and captured output for all seven examples are on the
+Full code and captured output for all eight examples are on the
 [states and observables page](states.md): quantum teleportation, Pauli
 observables, computational-basis measurement, sparse states, adaptive
-sparse↔dense conversion, copy-on-write state branching, and efficient
-sampling.
+sparse↔dense conversion, copy-on-write state branching, efficient
+sampling, and state normalization validation.
 
 ## Circuit tooling
 
