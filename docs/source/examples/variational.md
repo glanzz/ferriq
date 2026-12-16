@@ -486,27 +486,90 @@ energy delta and gradient norm — see
 
 ## Gradient computation with automatic fallback
 
-`compute_gradient_auto` tries the parameter-shift rule first and falls back
-to finite differences when parameter-shift doesn't apply; `compute_gradient`
+`compute_gradient_auto` tries the parameter-shift rule first and falls back to
+finite differences when parameter-shift doesn't apply; `compute_gradient`
 takes an explicit `GradientMethod` to force one or the other.
 
-The real source builds its circuit from a placeholder closure —
-
-```rust
-let circuit_builder = |_p: &[f64]| {
-    // Add parameterized gates here
-    Circuit::new(2)
-};
+```toml
+[dependencies]
+ferriq = "0.1"
 ```
 
-— which returns an empty, gate-free circuit for every call. Gradient
-computation on an empty circuit returns `Error: InvalidCircuit("Empty
-circuit")` immediately, before any of the five scenarios in the source run.
-Rather than inline a snippet that errors on the first line, use the
-`circuit_builder` pattern from the VQE and QAOA examples above — a closure
-that calls `circuit.add_gate(...)` for each parameter — and pass it to
-whichever of `compute_gradient_auto`, `compute_gradient`, or a `GradientConfig`
-with an explicit `GradientMethod::ParameterShift` or
-`GradientMethod::FiniteDifference` fits your use case. The full API surface
-being demonstrated is in
+```rust
+use ferriq::core::{Circuit, QubitId};
+use ferriq::gates::standard::RotationY;
+use ferriq::sim::gradient::{compute_gradient, compute_gradient_auto, GradientConfig, GradientMethod};
+use ferriq::sim::Simulator;
+use ferriq::state::observable::{PauliObservable, PauliString};
+use std::sync::Arc;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let simulator = Simulator::new(Default::default());
+
+    // Observable Z0Z1 and a 2-qubit RY ansatz (one RY per parameter)
+    let observable = PauliObservable::from_pauli_string(PauliString::from_str("ZZ")?, 1.0);
+    let circuit_builder = |params: &[f64]| {
+        let mut circuit = Circuit::new(2);
+        circuit.add_gate(Arc::new(RotationY::new(params[0])), &[QubitId::new(0)]).unwrap();
+        circuit.add_gate(Arc::new(RotationY::new(params[1])), &[QubitId::new(1)]).unwrap();
+        circuit
+    };
+    let params = vec![0.5, 1.0];
+
+    // Automatic: parameter-shift first, finite differences as fallback
+    let auto = compute_gradient_auto(&simulator, circuit_builder, &observable, &params)?;
+    println!("Automatic:  gradient {:?}", auto.gradients);
+    println!("            method {:?}, {} evaluations", auto.method_used, auto.num_evaluations);
+
+    // Force the parameter-shift rule
+    let ps = compute_gradient(&simulator, circuit_builder, &observable, &params, &GradientConfig {
+        method: GradientMethod::ParameterShift,
+        ..Default::default()
+    })?;
+    println!("Shift rule: gradient {:?}", ps.gradients);
+
+    // Force finite differences
+    let fd = compute_gradient(&simulator, circuit_builder, &observable, &params, &GradientConfig {
+        method: GradientMethod::FiniteDifference,
+        epsilon: 1e-6,
+        ..Default::default()
+    })?;
+    println!("Finite diff: gradient {:?}", fd.gradients);
+
+    // Five steps of gradient descent using the automatic gradient
+    let mut params = params;
+    for i in 0..5 {
+        let g = compute_gradient_auto(&simulator, circuit_builder, &observable, &params)?;
+        for (p, grad) in params.iter_mut().zip(g.gradients.iter()) {
+            *p -= 0.1 * grad;
+        }
+        println!("Iter {}: |grad| = {:.6}", i, g.norm());
+    }
+
+    Ok(())
+}
+```
+
+```text
+Automatic:  gradient [-0.2590347239999258, -0.7384602626041286]
+            method ParameterShift, 4 evaluations
+Shift rule: gradient [-0.2590347239999258, -0.7384602626041286]
+Finite diff: gradient [-0.2590347238651258, -0.7384602625504222]
+Iter 0: |grad| = 0.782574
+Iter 1: |grad| = 0.797036
+Iter 2: |grad| = 0.806947
+Iter 3: |grad| = 0.812835
+Iter 4: |grad| = 0.815504
+```
+
+Parameter-shift is exact (4 circuit evaluations for 2 parameters, two shifts
+each) and the automatic path selects it here; finite differences agree to
+about 1e-10. The snippet above adapts the real source example, which builds
+its circuit from a placeholder closure that returns a gate-free
+`Circuit::new(2)` and so errors out with `InvalidCircuit("Empty circuit")`
+before any of its five scenarios run — the version here fills in that closure
+with a real RY ansatz so the same API (`compute_gradient_auto`,
+`compute_gradient`, and an explicit `GradientConfig`) actually executes. The
+original source, which also shows an `Auto` config and a longer descent loop,
+is at
 [`ferriq-sim/examples/gradient_fallback.rs`](https://github.com/glanzz/ferriq/blob/main/ferriq-sim/examples/gradient_fallback.rs).

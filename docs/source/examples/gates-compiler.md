@@ -265,9 +265,14 @@ rotation layer via diagonal gates, CNOT entangling layer, another diagonal
 Phase layer) and checks the resulting state's ⟨Z₀⟩ expectation value — see
 [`examples/diagonal_gate_optimization.rs`](https://github.com/glanzz/ferriq/blob/main/examples/diagonal_gate_optimization.rs).
 That file lives at the repository root rather than inside a crate's
-`examples/` directory, so it has no Cargo package to run it through directly;
-the snippet above is adapted from its logic and runs standalone once pasted
-into your own `src/main.rs`.
+`examples/` directory, so it has no Cargo package to run it through directly —
+and even wired into one it will not compile as written, because its VQE
+section's untyped `let params = [0.5, 1.2, 0.8, 1.5]` leaves the array as an
+ambiguous `{float}` that `.cos()`/`.sin()` can't resolve (`error[E0689]: can't
+call method 'cos' on ambiguous numeric type '{float}'`). Annotating it as
+`let params: [f64; 4] = [...]` fixes it. The snippet above is adapted from the
+file's logic, carries that annotation, and runs standalone once pasted into
+your own `src/main.rs`.
 
 ## Optimization pipeline and levels
 
