@@ -1723,10 +1723,15 @@ mod tests {
         assert_eq!(compact_cfg.vertical_wire(), '│');
     }
 
+    /// Serializes the tests that change COLUMNS. Tests run on parallel
+    /// threads and share one process environment, so without this one test
+    /// can reset COLUMNS while another is reading it.
+    static COLUMNS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     #[test]
     fn test_terminal_width_from_columns_env() {
         // Covers the COLUMNS env var success path (lines 312-316)
-        // Safe: no other test in this binary reads/writes COLUMNS.
+        let _guard = COLUMNS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let prev = std::env::var("COLUMNS").ok();
         std::env::set_var("COLUMNS", "123");
         let w = terminal_width();
@@ -1741,6 +1746,7 @@ mod tests {
     fn test_terminal_width_invalid_columns_falls_through() {
         // Covers the case where COLUMNS is set but invalid (parse fails) or zero,
         // so terminal_width() falls through to platform detection / None (lines 317-331).
+        let _guard = COLUMNS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let prev = std::env::var("COLUMNS").ok();
         std::env::set_var("COLUMNS", "not_a_number");
         let _ = terminal_width(); // Should not panic; result depends on platform tools.
