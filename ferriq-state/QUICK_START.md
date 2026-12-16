@@ -5,7 +5,7 @@
 ```rust
 // Add to Cargo.toml
 [dependencies]
-ferriq-state = "0.1"
+ferriq-state = "0.2"
 
 // In your code
 use ferriq_state::SparseState;

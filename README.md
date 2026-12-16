@@ -24,7 +24,7 @@ The `experimental-backend` feature adds hardware backends (IBM Quantum through Q
 
 ```toml
 [dependencies]
-ferriq = "0.1"
+ferriq = "0.2"
 ```
 
 To follow `main` instead, use `ferriq = { git = "https://github.com/glanzz/ferriq" }`. For Python 3.9 or later, run `pip install ferriq`. PyPI has wheels for Linux and Windows. On macOS, pip builds Ferriq from source until the macOS wheels are up, so you need Rust installed first. [Installation](https://glanzz.github.io/ferriq/getting-started/installation.html) has the details.

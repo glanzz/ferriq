@@ -15,7 +15,7 @@ Add the umbrella crate to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-ferriq = "0.1"
+ferriq = "0.2"
 ```
 
 To follow `main` instead, depend on the Git repository:
