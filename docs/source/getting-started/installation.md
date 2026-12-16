@@ -1,7 +1,7 @@
 ---
 myst:
   html_meta:
-    description: "Install Ferriq, a quantum simulator in Rust: add the Rust crate to Cargo.toml or build the Python bindings with maturin."
+    description: "Install Ferriq, a quantum simulator in Rust: add the Rust crate to Cargo.toml or install the Python package from PyPI."
 ---
 
 # Installation
@@ -26,8 +26,7 @@ ferriq = { git = "https://github.com/glanzz/simq" }
 ```
 
 ```{note}
-Ferriq was called SimQ before. The Python bindings are not on PyPI yet, so
-build them from source as shown below.
+Ferriq was called SimQ before.
 ```
 
 The `ferriq` crate re-exports the subcrates (`ferriq-core`, `ferriq-gates`,
@@ -57,8 +56,36 @@ out. Build it with maturin instead, as shown below.
 
 ## Python
 
+Install the package from PyPI. It needs Python 3.9 or later.
+
+```bash
+pip install ferriq
+```
+
+PyPI has prebuilt wheels for Linux (x86_64 and aarch64) and Windows (x64).
+The macOS wheels are not published yet, so on a Mac pip builds Ferriq from
+the source package. That needs a Rust toolchain, which you can install with
+[rustup](https://rustup.rs/).
+
+To use Ferriq as a Qiskit backend, install the `qiskit` extra, which brings
+in Qiskit 1.2 or later:
+
+```bash
+pip install "ferriq[qiskit]"
+```
+
+Verify the install:
+
+```python
+import ferriq
+print(ferriq.__version__)
+```
+
+### Building from source
+
 The Python bindings live in the [`ferriq-py`](https://github.com/glanzz/simq/tree/main/ferriq-py)
-crate and are built with [maturin](https://www.maturin.rs/):
+crate. To build them from a clone of the repository, use
+[maturin](https://www.maturin.rs/):
 
 ```bash
 git clone https://github.com/glanzz/simq.git
@@ -71,13 +98,6 @@ source .venv/bin/activate
 # Build and install the extension in development mode
 pip install maturin
 maturin develop --release
-```
-
-Verify the install:
-
-```python
-import ferriq
-print(ferriq.__version__)
 ```
 
 ### Development install
