@@ -23,7 +23,7 @@ pull request.
 ### Clone and build
 
 ```bash
-git clone https://github.com/glanzz/simq.git
+git clone https://github.com/glanzz/ferriq.git
 cd simq
 
 # Build everything except the Python extension
@@ -106,6 +106,6 @@ People pick Ferriq for speed, so:
 ## License
 
 By contributing you agree that your work is dual-licensed under
-[MIT](https://github.com/glanzz/simq/blob/main/LICENSE-MIT) and
-[Apache-2.0](https://github.com/glanzz/simq/blob/main/LICENSE-APACHE),
+[MIT](https://github.com/glanzz/ferriq/blob/main/LICENSE-MIT) and
+[Apache-2.0](https://github.com/glanzz/ferriq/blob/main/LICENSE-APACHE),
 like the rest of the project.

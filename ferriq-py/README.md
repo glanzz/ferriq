@@ -1,6 +1,6 @@
 # ferriq
 
-Python bindings for [Ferriq](https://github.com/glanzz/simq), an exact
+Python bindings for [Ferriq](https://github.com/glanzz/ferriq), an exact
 state-vector quantum simulator written in Rust.
 
 ## Installation
@@ -49,7 +49,7 @@ print(result.probabilities)
 - Noise channels and hardware noise models
 - Circuit compilation and optimization passes
 - Circuit visualization: ASCII diagrams, Bloch sphere plots and histograms
-- Qiskit V2 Sampler and Estimator backed by Ferriq (`ferriq.qiskit`); see the [Qiskit guide](https://glanzz.github.io/simq/guide/qiskit.html)
+- Qiskit V2 Sampler and Estimator backed by Ferriq (`ferriq.qiskit`); see the [Qiskit guide](https://glanzz.github.io/ferriq/guide/qiskit.html)
 
 ## Development
 

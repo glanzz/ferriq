@@ -56,11 +56,11 @@ all = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/glanzz/simq"
-Documentation = "https://glanzz.github.io/simq/"
-Repository = "https://github.com/glanzz/simq"
-"Bug Tracker" = "https://github.com/glanzz/simq/issues"
-Changelog = "https://github.com/glanzz/simq/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/glanzz/ferriq"
+Documentation = "https://glanzz.github.io/ferriq/"
+Repository = "https://github.com/glanzz/ferriq"
+"Bug Tracker" = "https://github.com/glanzz/ferriq/issues"
+Changelog = "https://github.com/glanzz/ferriq/blob/main/CHANGELOG.md"
 
 [tool.maturin]
 features = ["pyo3/extension-module"]

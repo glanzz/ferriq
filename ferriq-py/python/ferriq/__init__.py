@@ -45,7 +45,7 @@ Simulator
 HardwareNoiseModel
     Noise model of a hardware device
 
-For more information, see https://github.com/glanzz/simq
+For more information, see https://github.com/glanzz/ferriq
 """
 
 from ._ferriq import (

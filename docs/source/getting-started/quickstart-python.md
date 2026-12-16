@@ -82,7 +82,7 @@ through the core bindings.
 ## Complete example programs
 
 The repository ships runnable Python examples in
-[`ferriq-py/examples/`](https://github.com/glanzz/simq/tree/main/ferriq-py/examples):
+[`ferriq-py/examples/`](https://github.com/glanzz/ferriq/tree/main/ferriq-py/examples):
 
 | Script | What it shows |
 |--------|---------------|

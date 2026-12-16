@@ -6,7 +6,7 @@ compiler passes and performance work are all welcome.
 ## Quick start
 
 ```bash
-git clone https://github.com/glanzz/simq.git
+git clone https://github.com/glanzz/ferriq.git
 cd simq
 cargo build --workspace --exclude ferriq-py
 cargo test  --workspace --exclude ferriq-py
@@ -35,10 +35,10 @@ pytest
 ## Finding something to work on
 
 - Issues labelled
-  [good first issue](https://github.com/glanzz/simq/labels/good%20first%20issue)
+  [good first issue](https://github.com/glanzz/ferriq/labels/good%20first%20issue)
   are small and well scoped.
 - Issues labelled
-  [help wanted](https://github.com/glanzz/simq/labels/help%20wanted)
+  [help wanted](https://github.com/glanzz/ferriq/labels/help%20wanted)
   are bigger and need someone to own them.
 - If you plan a large change, open an issue first so we can agree on the
   approach before you write the code.
@@ -61,4 +61,4 @@ the MIT and Apache-2.0 licenses, as described in the README, without any
 additional terms or conditions.
 
 The full contributor guide, including the architecture overview and coding
-standards, lives at <https://glanzz.github.io/simq/contributing/>.
+standards, lives at <https://glanzz.github.io/ferriq/contributing/>.

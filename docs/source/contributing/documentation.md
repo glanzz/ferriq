@@ -62,13 +62,13 @@ docs/
 - Take code samples from working examples or doc tests. If an API changes,
   update the docs in the same PR.
 - Link source files on GitHub with full URLs
-  (`https://github.com/glanzz/simq/blob/main/...`).
+  (`https://github.com/glanzz/ferriq/blob/main/...`).
 
 ## Deployment (GitHub Pages)
 
 `.github/workflows/docs.yml` builds the site on every push to `main` that
 touches `docs/**` and deploys it to GitHub Pages at
-<https://glanzz.github.io/simq/>. Pull requests get a build-only check with no
+<https://glanzz.github.io/ferriq/>. Pull requests get a build-only check with no
 deploy, so broken docs don't reach `main`.
 
 One-time repository setup (already done if the site is live):
@@ -88,6 +88,6 @@ Search-engine indexing is set up in `conf.py`:
 - Each page's description comes from its front matter, as above.
 
 To get pages indexed sooner after large changes, submit
-`https://glanzz.github.io/simq/sitemap.xml` in
+`https://glanzz.github.io/ferriq/sitemap.xml` in
 [Google Search Console](https://search.google.com/search-console) and
 [Bing Webmaster Tools](https://www.bing.com/webmasters).

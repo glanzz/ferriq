@@ -17,7 +17,7 @@ myst:
   </p>
   <div class="ferriq-buttons">
     <a class="ferriq-btn ferriq-btn-primary" href="getting-started/quickstart-rust.html">Get started&nbsp;→</a>
-    <a class="ferriq-btn ferriq-btn-secondary" href="https://github.com/glanzz/simq">View on GitHub</a>
+    <a class="ferriq-btn ferriq-btn-secondary" href="https://github.com/glanzz/ferriq">View on GitHub</a>
   </div>
 </div>
 ```
