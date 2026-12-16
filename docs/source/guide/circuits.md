@@ -107,6 +107,31 @@ let result = Simulator::new(SimulatorConfig::default()).run(&program.circuit)?;
 statements. `QuantumCircuit::from_qasm2(source)` gives you the fluent builder
 directly.
 
+In Python, `ferriq.parse_qasm` does the same, and `Circuit.from_qasm` returns
+just the circuit:
+
+```python
+import ferriq
+
+source = """OPENQASM 2.0;
+include "qelib1.inc";
+qreg q[2];
+creg c[2];
+h q[0];
+cx q[0], q[1];
+measure q -> c;
+"""
+
+program = ferriq.parse_qasm(source)
+print(program.measurements)  # [(0, 0), (1, 1)]
+
+result = ferriq.Simulator().run(program.circuit)
+print(result.probabilities)  # [0.5, 0.0, 0.0, 0.5]
+```
+
+A program that can't be read raises `ferriq.QasmError`, a `ValueError` whose
+message gives the line and column.
+
 Every gate in `qelib1.inc` is supported. Gates Ferriq implements natively
 (`h`, `cx`, `rz`, `u3`, `ccx`, `rzz`, ...) become that gate, and the rest
 (`cu3`, `c3x`, `rccx`, ...) are expanded from their library definitions, as are
