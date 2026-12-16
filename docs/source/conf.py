@@ -11,7 +11,7 @@
 project = "Ferriq"
 copyright = "2025, Ferriq Contributors"
 author = "Ferriq Contributors"
-release = "0.1.0"
+release = "0.2.0"
 version = "0.1"
 
 # -- General configuration ---------------------------------------------------

@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "ferriq"
-version = "0.1.0"
+version = "0.2.0"
 description = "Python bindings for Ferriq, an exact state-vector quantum simulator written in Rust"
 readme = "README.md"
 requires-python = ">=3.9"

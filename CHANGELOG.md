@@ -7,24 +7,21 @@ may change the public API.
 
 ## [Unreleased]
 
+## [0.2.0]
+
+A Python release. The Rust crates have no code changes since 0.1.0.
+
 ### Added
 
-- The `ferriq` Python package is set up for PyPI: wheels for Linux, macOS
-  and Windows on Python 3.9 and later, a source distribution, and a
-  workflow that publishes both when a version tag is pushed.
 - Python can read OpenQASM 2.0: `ferriq.parse_qasm(source)` returns the
   circuit with its registers and measurements, and `Circuit.from_qasm(source)`
   returns the circuit alone. Errors raise `ferriq.QasmError` with the line
   and column.
+- Four Python tutorials in the docs: a repetition code, spin chain dynamics,
+  error mitigation and random circuit sampling.
 
 ### Changed
 
-- The Python package needs Python 3.9 or later (it said 3.8, which was not
-  tested).
-- The Python bindings use PyO3 0.30 (was 0.21). This fixes the two PyO3
-  security advisories, RUSTSEC-2025-0020 and RUSTSEC-2026-0177. Building the
-  bindings from source now needs Rust 1.85 or newer. The Rust crates still
-  build with Rust 1.75.
 - In Python, `Simulator.run_with_shots` on a circuit with no noise model
   now simulates the circuit once and draws every shot from the final
   state, instead of simulating it again for each shot.
@@ -34,16 +31,12 @@ may change the public API.
 - In Python, `SimulatorConfig(seed=...)` had no effect: sampling and noise
   drew from an unseeded generator. The seed now makes `run_with_shots` and
   noisy `run` give the same results every time.
-
-- Layer-wise QAOA optimization reported `GradientConverged` when any one
-  layer converged, even if a later layer ran out of iterations. It now
-  reports `GradientConverged` only when every layer converged, and
-  `MaxIterations` otherwise.
-- The API docs build with no rustdoc warnings, and CI now fails on new ones.
+- The noise model examples in the Python quickstart failed; the docs' Python
+  code now runs in the test suite.
 
 ## [0.1.0]
 
-The first release on crates.io.
+The first release, on crates.io and PyPI.
 
 ### Added
 
@@ -66,6 +59,14 @@ The first release on crates.io.
 - Noise models for density-matrix and trajectory simulation.
 - Experimental hardware backends, transpiler and SABRE routing behind the
   `experimental-backend` feature.
+- The `ferriq` Python package on PyPI: wheels for Linux and Windows on
+  Python 3.9 and later, and a source distribution.
+
+### Changed
+
+- The Python bindings use PyO3 0.30, which fixes the two PyO3 security
+  advisories RUSTSEC-2025-0020 and RUSTSEC-2026-0177. Building them from
+  source needs Rust 1.85 or newer; the Rust crates build with Rust 1.75.
 
 ### Security
 
@@ -84,6 +85,12 @@ The first release on crates.io.
 
 - Gate fusion could put a fused block ahead of gates it depended on, giving
   wrong states on some circuits of 14 or more qubits with default settings.
+- Layer-wise QAOA optimization reported `GradientConverged` when any one
+  layer converged, even if a later layer ran out of iterations. It now
+  reports `GradientConverged` only when every layer converged, and
+  `MaxIterations` otherwise.
+- The API docs build with no rustdoc warnings, and CI fails on new ones.
 
-[Unreleased]: https://github.com/glanzz/simq/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/glanzz/simq/releases/tag/v0.1.0
+[Unreleased]: https://github.com/glanzz/ferriq/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/glanzz/ferriq/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/glanzz/ferriq/releases/tag/v0.1.0

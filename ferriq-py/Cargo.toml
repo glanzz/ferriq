@@ -31,7 +31,7 @@ pyo3 = { version = "0.30", features = ["extension-module", "abi3-py39", "num-com
 numpy = "0.30"
 
 # Ferriq crates (minimal set for Phase 0)
-ferriq = { version = "0.1.0", path = "../ferriq", default-features = false }
+ferriq = { version = "0.2.0", path = "../ferriq", default-features = false }
 ferriq-core.workspace = true
 ferriq-gates.workspace = true
 # Phase 5: Advanced features - backends and compiler
