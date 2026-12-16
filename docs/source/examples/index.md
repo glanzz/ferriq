@@ -10,6 +10,13 @@ Every example below is in the repository and runs as is. Rust
 examples run with `cargo run -p <crate> --example <name>`; Python examples
 run with `python <script>` after building the bindings.
 
+```{toctree}
+:hidden:
+
+circuits
+states
+```
+
 ## Start here
 
 ### Bell state / GHZ (Rust)
@@ -83,27 +90,18 @@ fn main() {
 
 ## States, measurement, and observables
 
-| Example | Command |
-|---------|---------|
-| Quantum teleportation | `cargo run -p ferriq-state --example quantum_teleportation` |
-| Pauli observables | `cargo run -p ferriq-state --example pauli_observables` |
-| Computational-basis measurement | `cargo run -p ferriq-state --example computational_basis_measurement` |
-| Sparse states | `cargo run -p ferriq-state --example sparse_state_demo` |
-| Adaptive sparse↔dense conversion | `cargo run -p ferriq-state --example adaptive_conversion` |
-| Copy-on-write state branching | `cargo run -p ferriq-state --example cow_branching` |
-| Efficient sampling | `cargo run -p ferriq-state --example efficient_sampling_demo` |
+Full code and captured output for all seven examples are on the
+[states and observables page](states.md): quantum teleportation, Pauli
+observables, computational-basis measurement, sparse states, adaptive
+sparse↔dense conversion, copy-on-write state branching, and efficient
+sampling.
 
 ## Circuit tooling
 
-| Example | Command |
-|---------|---------|
-| Const-generic circuit builder | `cargo run -p ferriq-core --example circuit_builder` |
-| ASCII circuit rendering | `cargo run -p ferriq-core --example ascii_circuit` |
-| Bloch sphere | `cargo run -p ferriq-core --example bloch_sphere` |
-| Circuit debugger | `cargo run -p ferriq-core --example circuit_debugger` |
-| Validation | `cargo run -p ferriq-core --example circuit_validation` |
-| Serialization | `cargo run -p ferriq-core --example circuit_serialization` |
-| Parameter tracking | `cargo run -p ferriq-core --example parameter_tracking` |
+Full code and captured output for all seven examples are on the
+[circuit tooling page](circuits.md): the const-generic circuit builder,
+ASCII circuit rendering, Bloch sphere visualization, the circuit debugger,
+circuit validation, circuit serialization, and parameter tracking.
 
 ## Gates and compiler
 
