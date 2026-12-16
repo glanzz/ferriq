@@ -7,3 +7,4 @@ sphinx-design>=0.5
 sphinx-copybutton>=0.5
 sphinx-sitemap>=2.5
 sphinxext-opengraph>=0.9
+maturin>=1.0

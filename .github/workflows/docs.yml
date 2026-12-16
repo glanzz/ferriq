@@ -56,6 +56,23 @@ jobs:
           cache: pip
           cache-dependency-path: docs/requirements.txt
 
+      # Needed to build the `ferriq` PyO3 extension below. Pinned to the same
+      # SHA used elsewhere in this repo's CI (.github/workflows/ci.yml) for
+      # the "stable" toolchain.
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+      # Build and install the compiled `ferriq` extension into this job's
+      # Python *before* Sphinx runs, so the autodoc directives added in task
+      # B3 can `import ferriq`. `cargo build -p ferriq-py` is known to fail
+      # at the link step (pre-existing arm64 linker error, see task B1);
+      # maturin is the working build path and installs straight into the
+      # active (setup-python) interpreter.
+      - name: Install ferriq (maturin develop)
+        run: |
+          pip install maturin
+          maturin develop --release -m ferriq-py/Cargo.toml
+
       - name: Install dependencies
         run: pip install -r docs/requirements.txt
 
