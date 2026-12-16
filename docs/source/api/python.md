@@ -76,7 +76,7 @@ passes and inspect circuit metrics from Python.
 
 ## Qiskit bridge (`ferriq.qiskit`)
 
-Needs Qiskit 1.2 or later (`pip install "ferriq[qiskit]"`). See the
+Needs Qiskit 1.2 or a 2.x release (`pip install "ferriq[qiskit]"`). See the
 [Qiskit guide](../guide/qiskit.md).
 
 | Name | Description |

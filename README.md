@@ -111,7 +111,7 @@ qc.measure_all()
 counts = FerriqSampler(seed=7).run([qc], shots=1000).result()[0].data.meas.get_counts()
 ```
 
-This needs Qiskit 1.2 or later (`pip install "ferriq[qiskit]"`).
+This needs Qiskit 1.2 or a 2.x release (`pip install "ferriq[qiskit]"`).
 Parameter sweeps and observable arrays work as they do
 in Qiskit. Measurements must come at the end of the circuit; mid-circuit
 measurement, reset and classical control flow raise an error. The

@@ -39,7 +39,7 @@ visualization = [
     "matplotlib>=3.5",
 ]
 qiskit = [
-    "qiskit>=1.2",
+    "qiskit>=1.2,<3",
 ]
 dev = [
     "pytest>=7.0",

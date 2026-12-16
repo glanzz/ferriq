@@ -68,7 +68,7 @@ the source package. That needs a Rust toolchain, which you can install with
 [rustup](https://rustup.rs/).
 
 To use Ferriq as a Qiskit backend, install the `qiskit` extra, which brings
-in Qiskit 1.2 or later:
+in Qiskit 1.2 or a 2.x release:
 
 ```bash
 pip install "ferriq[qiskit]"
