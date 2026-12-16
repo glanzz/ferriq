@@ -12,6 +12,7 @@ use pyo3::prelude::*;
 pub mod circuit;
 pub mod error;
 pub mod parameter;
+pub mod qasm;
 pub mod qubit;
 
 // Re-exports for convenience
@@ -29,6 +30,7 @@ pub fn register(py: Python, m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyCircuitBuilder>()?;
     m.add_class::<PyQubitId>()?;
     m.add_class::<PyParameter>()?;
+    qasm::register(py, m)?;
 
     Ok(())
 }

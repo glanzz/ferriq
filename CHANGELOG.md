@@ -12,6 +12,10 @@ may change the public API.
 - The `ferriq` Python package is set up for PyPI: wheels for Linux, macOS
   and Windows on Python 3.9 and later, a source distribution, and a
   workflow that publishes both when a version tag is pushed.
+- Python can read OpenQASM 2.0: `ferriq.parse_qasm(source)` returns the
+  circuit with its registers and measurements, and `Circuit.from_qasm(source)`
+  returns the circuit alone. Errors raise `ferriq.QasmError` with the line
+  and column.
 
 ### Changed
 
