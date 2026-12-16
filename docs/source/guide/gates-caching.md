@@ -47,7 +47,7 @@ common angles at compile time and embeds them in the binary:
 The tables take about 70 KB of static memory in the binary.
 
 ```rust
-use ferriq_gates::RotationX;
+use ferriq::gates::RotationX;
 use std::f64::consts::PI;
 
 // Picks the cache level for each angle

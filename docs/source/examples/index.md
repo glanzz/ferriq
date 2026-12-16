@@ -6,9 +6,10 @@ myst:
 
 # Examples
 
-Every example below is in the repository and runs as is. Rust
-examples run with `cargo run -p <crate> --example <name>`; Python examples
-run with `python <script>` after `pip install ferriq`.
+Every example below is in the repository and runs as is. Each Rust example
+is a complete program: add `ferriq = "0.1"` to your `Cargo.toml` and run it
+with `cargo run`. Python examples run with `python <script>` after
+`pip install ferriq`.
 
 ```{toctree}
 :hidden:
@@ -39,20 +40,69 @@ fn main() {
 
 ### Fluent API tour
 
-```bash
-cargo run -p ferriq --example fluent_api
+Covers the whole builder surface: gates, inspection, ASCII rendering, and
+deferred error handling.
+
+```toml
+[dependencies]
+ferriq = "0.1"
 ```
 
-Covers the whole builder surface: gates, inspection, ASCII rendering,
-error handling, exact probabilities.
+```rust
+use ferriq::QuantumCircuit;
+use std::f64::consts::PI;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Bell state
+    let mut bell = QuantumCircuit::new(2);
+    bell.h(0).cnot(0, 1);
+
+    let result = bell.simulate_with_shots(1024)?;
+    let counts = result.measurements.expect("shots > 0 always yields counts");
+    println!("Bell state counts ({} shots):", counts.total_shots());
+    for (bitstring, count) in counts.sorted() {
+        println!("  |{bitstring}⟩: {count}");
+    }
+
+    // Parameterized ansatz: inspection and ASCII rendering
+    let params = [0.3, 0.8, 1.2];
+    let mut ansatz = QuantumCircuit::new(3);
+    ansatz.ry(params[0], 0).ry(params[1], 1).ry(params[2], 2);
+    ansatz.cnot(0, 1).cnot(1, 2).rz(PI / 3.0, 2);
+
+    println!("\nAnsatz ({} gates, depth {}):", ansatz.len(), ansatz.depth());
+    println!("{}", ansatz.to_ascii());
+
+    // Error handling: no panics, errors surface at build()
+    let mut bad = QuantumCircuit::new(2);
+    bad.h(0).cnot(0, 7); // qubit 7 doesn't exist
+    match bad.build() {
+        Ok(_) => unreachable!(),
+        Err(e) => println!("Deferred build error, as expected: {e}"),
+    }
+
+    Ok(())
+}
+```
+
+```text
+Bell state counts (1024 shots):
+  |00⟩: 551
+  |11⟩: 473
+
+Ansatz (6 gates, depth 4):
+ q0: [RY(0.3000)]───●─────────────────────────
+ q1: [RY(0.8000)]───⊕──────●──────────────────
+ q2: [RY(1.2000)]──────────⊕────[RZ(1.0472)]──
+Deferred build error, as expected: Invalid qubit index 7: circuit has only 2 qubits
+```
+
+The full version in [`ferriq/examples/fluent_api.rs`](https://github.com/glanzz/ferriq/blob/main/ferriq/examples/fluent_api.rs)
+also covers exact probability output.
 
 ## Variational algorithms
 
 ### Minimal VQE with gradient descent
-
-```bash
-cargo run -p ferriq --example vqe_fluent
-```
 
 Optimizes the one-parameter ansatz RY(θ)|0⟩ against H = Z and converges to
 energy −1 at θ = π. The whole loop:

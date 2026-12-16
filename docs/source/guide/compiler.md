@@ -32,9 +32,9 @@ APIs may change in any release.
 Gate fusion, for example:
 
 ```rust
-use ferriq_compiler::fusion::fuse_single_qubit_gates;
-use ferriq_core::{Circuit, Gate, QubitId};
-use ferriq_gates::standard::{Hadamard, PauliX, TGate};
+use ferriq::compiler::fusion::fuse_single_qubit_gates;
+use ferriq::core::{Circuit, Gate, QubitId};
+use ferriq::gates::standard::{Hadamard, PauliX, TGate};
 use std::sync::Arc;
 
 let mut circuit = Circuit::new(1);
