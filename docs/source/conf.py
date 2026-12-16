@@ -43,6 +43,52 @@ autodoc_default_options = {
     "show-inheritance": True,
 }
 
+
+def _markdown_docstring_to_rst(app, what, name, obj, options, lines):
+    """Rewrite Markdown syntax in docstrings so docutils (RST) doesn't choke.
+
+    The compiled `ferriq` extension's docstrings are written in Markdown
+    (``# Heading`` and ```` ```python ```` fences) so they read well under
+    plain `help()`. Sphinx's autodoc pipes them through docutils as RST,
+    where both constructs are invalid markup, so this converts them to
+    their RST equivalents in place before docutils ever sees them. It does
+    not touch the source docstrings themselves.
+    """
+    in_fence = False
+    rewritten = []
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            if not in_fence:
+                rewritten.append("::")
+                in_fence = True
+            else:
+                in_fence = False
+        elif stripped.startswith("# ") and not in_fence:
+            heading = stripped[2:]
+            rewritten.append(heading)
+            rewritten.append("-" * len(heading))
+        elif (
+            not in_fence
+            and rewritten
+            and stripped
+            and set(stripped) <= {"=", "-", "~", "^"}
+            and len(stripped) < len(rewritten[-1].rstrip())
+        ):
+            # RST title/section underline that's shorter than its title
+            # line (as shipped by a hand-written Rust docstring) — pad it
+            # out instead of letting docutils reject it.
+            rewritten.append(stripped[0] * len(rewritten[-1].rstrip()))
+        elif in_fence and line:
+            rewritten.append("    " + line)
+        else:
+            rewritten.append(line)
+    lines[:] = rewritten
+
+
+def setup(app):
+    app.connect("autodoc-process-docstring", _markdown_docstring_to_rst)
+
 source_suffix = {
     ".rst": "restructuredtext",
     ".md": "markdown",

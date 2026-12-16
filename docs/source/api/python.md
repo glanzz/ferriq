@@ -7,71 +7,147 @@ myst:
 # Python API reference
 
 The `ferriq` package is a PyO3 extension built from the Rust core, plus thin
-pure-Python layers for gates, noise, simulation, and visualization. This
-page maps the public surface; docstrings on each class/function carry the
-details (`help(ferriq.CircuitBuilder)`).
+pure-Python layers for gates, noise, simulation, and visualization. The
+sections below are generated from the docstrings shipped in the package
+(`help(ferriq.CircuitBuilder)` shows the same text interactively).
 
 ## Core types (`ferriq`)
 
-| Name | Description |
-|------|-------------|
-| `CircuitBuilder(num_qubits)` | Mutable builder with gate methods (`h`, `x`, `cx`, `rx`, ...); `build()` returns a `Circuit` |
-| `Circuit` | Immutable circuit representation |
-| `QubitId` | Typed qubit index |
-| `Parameter` | Symbolic circuit parameter |
+The circuit-construction primitives: a mutable builder, the immutable
+circuit it produces, and the qubit/parameter types gates operate on.
+
+```{eval-rst}
+.. autoclass:: ferriq.CircuitBuilder
+   :members:
+
+.. autoclass:: ferriq.Circuit
+   :members:
+
+.. autoclass:: ferriq.QubitId
+   :members:
+
+.. autoclass:: ferriq.Parameter
+   :members:
+```
 
 ### Exceptions
 
-`QuantumException` (base), `InvalidQubitError`, `InvalidGateError`,
-`InvalidParameterError`.
+```{eval-rst}
+.. autoclass:: ferriq.QuantumException
+   :members:
+
+.. autoclass:: ferriq.InvalidQubitError
+   :members:
+
+.. autoclass:: ferriq.InvalidGateError
+   :members:
+
+.. autoclass:: ferriq.InvalidParameterError
+   :members:
+```
 
 ## Gates (`ferriq.gates`)
 
-Gate classes and lowercase factory functions, mirroring the Rust standard
-gate set:
+Gate classes and their lowercase factory functions, covering the full
+standard gate set (single-qubit, parameterized, two-qubit, three-qubit, and
+custom unitaries). The module docstring below lists the categories;
+`automodule` pulls in every public name rather than one `autoclass` block
+per gate.
 
-- Single-qubit: `HGate`, `XGate`, `YGate`, `ZGate`, `SGate`, `SdgGate`,
-  `TGate`, `TdgGate`, `SXGate`, `SXdgGate`; factories `h(q)`, `x(q)`, ...
-- Parameterized single-qubit: `RXGate`, `RYGate`, `RZGate`,
-  `PhaseGate`, `U3Gate`; factories `rx(q, theta)`, `u3(q, θ, φ, λ)`, ...
-- Two-qubit: `CXGate`, `CZGate`, `SwapGate`, `iSwapGate`, `ECRGate`;
-  factories `cx(c, t)`, `swap(a, b)`, ...
-- Parameterized two-qubit: `RXXGate`, `RYYGate`, `RZZGate`,
-  `CPhaseGate`; factories `rxx(a, b, theta)`, `cphase(c, t, theta)`, ...
-- Three-qubit: `ToffoliGate`, `FredkinGate`; factories
-  `toffoli(c1, c2, t)`, `fredkin(c, t1, t2)`
-- Custom: `CustomGate` / `custom(qubits, matrix, name=None)`, for any
-  unitary from a NumPy matrix
+```{eval-rst}
+.. automodule:: ferriq.gates
+   :members:
+```
 
 ## Simulation (`ferriq.simulation`, re-exported at top level)
 
-| Name | Description |
-|------|-------------|
-| `Simulator(config=None)` | Runs circuits: `run(circuit)`, `run_with_shots(circuit, shots)` |
-| `SimulatorConfig(shots=..., noise_model=..., seed=..., ...)` | Simulation options |
-| `SimulationResult` | `state_vector`, probabilities, measurement counts |
+Runs a built `Circuit` and returns state vectors, probabilities, or
+measurement counts.
+
+```{eval-rst}
+.. autoclass:: ferriq.Simulator
+   :members:
+
+.. autoclass:: ferriq.SimulatorConfig
+   :members:
+
+.. autoclass:: ferriq.SimulationResult
+   :members:
+```
 
 ## Noise (`ferriq.noise`, re-exported at top level)
 
-`DepolarizingChannel`, `AmplitudeDamping`, `PhaseDamping`, `ReadoutError`,
-and `HardwareNoiseModel` (with `add_gate_error(gate_name, channel)`). See
-the [noise guide](../guide/noise.md).
+Channels and hardware noise models for simulating circuits with realistic
+error. See the [noise guide](../guide/noise.md) for how these combine.
+
+```{eval-rst}
+.. autoclass:: ferriq.DepolarizingChannel
+   :members:
+
+.. autoclass:: ferriq.AmplitudeDamping
+   :members:
+
+.. autoclass:: ferriq.PhaseDamping
+   :members:
+
+.. autoclass:: ferriq.ReadoutError
+   :members:
+
+.. autoclass:: ferriq.HardwareNoiseModel
+   :members:
+```
 
 ## Compiler
 
-`Compiler`, `OptimizationLevel`, `CircuitAnalysis`: run optimization
-passes and inspect circuit metrics from Python.
+Optimization passes and circuit metrics, run from Python without touching
+the Rust API directly.
+
+```{eval-rst}
+.. autoclass:: ferriq.Compiler
+   :members:
+
+.. autoclass:: ferriq.OptimizationLevel
+   :members:
+
+.. autoclass:: ferriq.CircuitAnalysis
+   :members:
+```
 
 ## Backends
 
-`LocalSimulatorBackend` / `LocalSimulatorConfig` for local execution;
-`IBMConfig` / `IBMQuantumBackend` for IBM Quantum, plus `BackendResult`,
-`JobStatus`, and `BackendType`.
+Execution targets: an in-process local simulator backend, and an IBM
+Quantum backend for real hardware.
+
+```{eval-rst}
+.. autoclass:: ferriq.LocalSimulatorBackend
+   :members:
+
+.. autoclass:: ferriq.LocalSimulatorConfig
+   :members:
+
+.. autoclass:: ferriq.IBMConfig
+   :members:
+
+.. autoclass:: ferriq.IBMQuantumBackend
+   :members:
+
+.. autoclass:: ferriq.BackendResult
+   :members:
+
+.. autoclass:: ferriq.JobStatus
+   :members:
+
+.. autoclass:: ferriq.BackendType
+   :members:
+```
 
 ## Qiskit bridge (`ferriq.qiskit`)
 
-Needs Qiskit 1.2 or later (`pip install "ferriq[qiskit]"`). See the
-[Qiskit guide](../guide/qiskit.md).
+This module is only importable with Qiskit 1.2 or later installed
+(`pip install "ferriq[qiskit]"`), so it isn't autodoc'd here — the docs
+build doesn't carry an optional dependency most readers won't install
+just to render a reference page. See the [Qiskit guide](../guide/qiskit.md)
+for usage.
 
 | Name | Description |
 |------|-------------|
@@ -81,10 +157,14 @@ Needs Qiskit 1.2 or later (`pip install "ferriq[qiskit]"`). See the
 
 ## Visualization (`ferriq.visualization`)
 
-| Function | Description |
-|----------|-------------|
-| `plot_histogram(counts, ...)` | Bar chart of measurement counts (requires matplotlib) |
-| `plot_bloch_vector(vec, title="")` | Bloch-sphere rendering of a single-qubit state |
+Matplotlib-backed plotting for measurement counts and single-qubit Bloch
+vectors. Requires `matplotlib`; raises `ImportError` with an install hint
+if it's missing.
+
+```{eval-rst}
+.. automodule:: ferriq.visualization
+   :members: plot_histogram, plot_bloch_vector
+```
 
 ## Typing
 
