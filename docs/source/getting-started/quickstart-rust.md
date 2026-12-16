@@ -57,9 +57,15 @@ error from `build()` or `simulate()`:
 ```rust
 use ferriq::QuantumCircuit;
 
-let mut qc = QuantumCircuit::new(2);
-qc.h(0).cnot(0, 5); // qubit 5 doesn't exist
-assert!(qc.build().is_err());
+fn main() {
+    let mut qc = QuantumCircuit::new(2);
+    qc.h(0).cnot(0, 5); // qubit 5 doesn't exist
+
+    match qc.build() {
+        Ok(_) => println!("built OK"),
+        Err(e) => println!("build failed as expected: {e}"),
+    }
+}
 ```
 
 ### The standard gate set
@@ -82,17 +88,21 @@ values are exact:
 ```rust
 use ferriq::{PauliObservable, PauliString, QuantumCircuit};
 
-let mut qc = QuantumCircuit::new(1);
-qc.ry(0.8, 0);
+fn main() {
+    let mut qc = QuantumCircuit::new(1);
+    qc.ry(0.8, 0);
 
-// Exact basis-state probabilities
-let probs = qc.probabilities().unwrap();
+    // Exact basis-state probabilities
+    let probs = qc.probabilities().unwrap();
+    println!("P(|0⟩) = {:.4}, P(|1⟩) = {:.4}", probs[0], probs[1]);
 
-// Exact ⟨Z⟩ expectation value: cos(0.8)
-let z = PauliObservable::from_pauli_string(
-    PauliString::from_str("Z").unwrap(), 1.0);
-let energy = qc.expectation_value(&z).unwrap();
-assert!((energy - 0.8f64.cos()).abs() < 1e-10);
+    // Exact ⟨Z⟩ expectation value: cos(0.8)
+    let z = PauliObservable::from_pauli_string(
+        PauliString::from_str("Z").unwrap(), 1.0);
+    let energy = qc.expectation_value(&z).unwrap();
+    println!("⟨Z⟩ = {energy:.6} (expected {:.6})", 0.8f64.cos());
+    assert!((energy - 0.8f64.cos()).abs() < 1e-10);
+}
 ```
 
 ## 4. Drop down when you need control
@@ -119,11 +129,14 @@ For compile-time qubit-bounds checking, use the const-generic
 ```rust
 use ferriq::prelude::*;
 
-let mut builder = CircuitBuilder::<4>::new(); // 4-qubit circuit
-let [q0, q1, q2, q3] = builder.qubits();      // typed qubit references
-builder.apply_gate(Arc::new(Hadamard), &[q0]).unwrap();
-builder.qubit(5).unwrap_err(); // qubit 5 doesn't exist, caught immediately
-let circuit = builder.build();
+fn main() {
+    let mut builder = CircuitBuilder::<4>::new(); // 4-qubit circuit
+    let [q0, _q1, _q2, _q3] = builder.qubits();   // typed qubit references
+    builder.apply_gate(Arc::new(Hadamard), &[q0]).unwrap();
+    builder.qubit(5).unwrap_err(); // qubit 5 doesn't exist, caught immediately
+    let circuit = builder.build();
+    println!("Built a {}-qubit circuit", circuit.num_qubits());
+}
 ```
 
 ## Where to next?

@@ -86,6 +86,19 @@ Call `config.validate()` to check a configuration before use.
   with `get("0101")`, `sorted()`, and iteration helpers,
 - optional execution statistics.
 
+`SimulationResult` does not implement `Display` or `Debug`-pretty
+printing, so `println!("{result}")` won't compile. Print the parts you
+care about instead — `MeasurementCounts` *does* implement `Display`:
+
+```rust
+let result = qc.simulate_with_shots(1024).unwrap();
+println!("{} qubits", result.num_qubits());
+if let Some(counts) = &result.measurements {
+    println!("{counts}");                 // MeasurementCounts: Display
+    println!("{:?}", counts.sorted());    // or sorted (bitstring, count) pairs
+}
+```
+
 ## Execution engine internals
 
 For contributors: the `execution_engine` module contains the adaptive

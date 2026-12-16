@@ -22,7 +22,7 @@ To follow `main` instead, depend on the Git repository:
 
 ```toml
 [dependencies]
-ferriq = { git = "https://github.com/glanzz/simq" }
+ferriq = { git = "https://github.com/glanzz/ferriq" }
 ```
 
 ```{note}
@@ -43,8 +43,8 @@ re-exported only with the `experimental-backend` feature.
 ### Building from source
 
 ```bash
-git clone https://github.com/glanzz/simq.git
-cd simq
+git clone https://github.com/glanzz/ferriq.git
+cd ferriq
 cargo build --workspace --exclude ferriq-py
 cargo test  --workspace --exclude ferriq-py
 ```
@@ -57,12 +57,12 @@ out. Build it with maturin instead, as shown below.
 
 ## Python
 
-The Python bindings live in the [`ferriq-py`](https://github.com/glanzz/simq/tree/main/ferriq-py)
+The Python bindings live in the [`ferriq-py`](https://github.com/glanzz/ferriq/tree/main/ferriq-py)
 crate and are built with [maturin](https://www.maturin.rs/):
 
 ```bash
-git clone https://github.com/glanzz/simq.git
-cd simq/ferriq-py
+git clone https://github.com/glanzz/ferriq.git
+cd ferriq/ferriq-py
 
 # Create and activate a virtual environment (recommended)
 python -m venv .venv

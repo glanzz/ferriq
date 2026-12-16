@@ -46,6 +46,9 @@ builder.rx(0, theta=np.pi / 4)
 builder.ry(1, theta=np.pi / 2)
 builder.cx(0, 1)
 circuit = builder.build()
+
+counts = ferriq.Simulator().run_with_shots(circuit, shots=1024)
+print(f"Measurement counts: {counts}")
 ```
 
 ## Noise simulation
@@ -60,7 +63,8 @@ noise_model.add_gate_error("cx", ferriq.DepolarizingChannel(0.01))
 
 config = ferriq.SimulatorConfig(noise_model=noise_model, shots=1000)
 simulator = ferriq.Simulator(config)
-result = simulator.run(circuit)
+counts = simulator.run_with_shots(circuit, shots=1024)
+print(f"Noisy measurement counts: {counts}")
 ```
 
 See the [noise guide](../guide/noise.md) for the full set of channels
@@ -75,7 +79,7 @@ through the core bindings.
 ## Complete example programs
 
 The repository ships runnable Python examples in
-[`ferriq-py/examples/`](https://github.com/glanzz/simq/tree/main/ferriq-py/examples):
+[`ferriq-py/examples/`](https://github.com/glanzz/ferriq/tree/main/ferriq-py/examples):
 
 | Script | What it shows |
 |--------|---------------|
