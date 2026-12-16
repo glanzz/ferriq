@@ -19,11 +19,15 @@ details (`help(ferriq.CircuitBuilder)`).
 | `Circuit` | Immutable circuit representation |
 | `QubitId` | Typed qubit index |
 | `Parameter` | Symbolic circuit parameter |
+| `parse_qasm(source)` | Reads an OpenQASM 2.0 program; returns a `QasmProgram` |
+| `QasmProgram` | `circuit`, `measurements` as `(qubit, clbit)` pairs, `qregs`, `cregs`, `num_clbits` |
+| `Circuit.from_qasm(source)` | Reads an OpenQASM 2.0 program and returns only its circuit |
 
 ### Exceptions
 
 `QuantumException` (base), `InvalidQubitError`, `InvalidGateError`,
-`InvalidParameterError`.
+`InvalidParameterError`, and `QasmError` (a `ValueError`) for OpenQASM
+programs that can't be read.
 
 ## Gates (`ferriq.gates`)
 

@@ -19,8 +19,9 @@ The bridge needs Qiskit 1.2 or later, which is an optional dependency:
 pip install "ferriq[qiskit]"
 ```
 
-Until the wheels are on PyPI, build one from the repository with
-`maturin build --release` in `ferriq-py` and install it next to Qiskit.
+On macOS this builds Ferriq from source until the macOS wheels are
+published, so install Rust first. [Installation](../getting-started/installation.md)
+has the details.
 
 ## Estimator
 

@@ -1,8 +1,11 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Questions and ideas
+    url: https://github.com/glanzz/ferriq/discussions
+    about: Ask how to use Ferriq or share an idea in Discussions
   - name: Documentation
-    url: https://glanzz.github.io/simq/
+    url: https://glanzz.github.io/ferriq/
     about: Guides, examples and the API overview
   - name: Security report
-    url: https://github.com/glanzz/simq/security/advisories/new
+    url: https://github.com/glanzz/ferriq/security/advisories/new
     about: Report a vulnerability privately

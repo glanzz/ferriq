@@ -12,6 +12,10 @@ may change the public API.
 - The `ferriq` Python package is set up for PyPI: wheels for Linux, macOS
   and Windows on Python 3.9 and later, a source distribution, and a
   workflow that publishes both when a version tag is pushed.
+- Python can read OpenQASM 2.0: `ferriq.parse_qasm(source)` returns the
+  circuit with its registers and measurements, and `Circuit.from_qasm(source)`
+  returns the circuit alone. Errors raise `ferriq.QasmError` with the line
+  and column.
 
 ### Changed
 
@@ -21,8 +25,15 @@ may change the public API.
   security advisories, RUSTSEC-2025-0020 and RUSTSEC-2026-0177. Building the
   bindings from source now needs Rust 1.85 or newer. The Rust crates still
   build with Rust 1.75.
+- In Python, `Simulator.run_with_shots` on a circuit with no noise model
+  now simulates the circuit once and draws every shot from the final
+  state, instead of simulating it again for each shot.
 
 ### Fixed
+
+- In Python, `SimulatorConfig(seed=...)` had no effect: sampling and noise
+  drew from an unseeded generator. The seed now makes `run_with_shots` and
+  noisy `run` give the same results every time.
 
 - Layer-wise QAOA optimization reported `GradientConverged` when any one
   layer converged, even if a later layer ran out of iterations. It now
