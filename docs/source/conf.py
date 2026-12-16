@@ -53,6 +53,15 @@ def _markdown_docstring_to_rst(app, what, name, obj, options, lines):
     where both constructs are invalid markup, so this converts them to
     their RST equivalents in place before docutils ever sees them. It does
     not touch the source docstrings themselves.
+
+    NOTE on verification: docutils reports a malformed literal block (e.g. a
+    missing blank line after ``::``) at INFO level, which is BELOW the
+    WARNING threshold that ``sphinx-build -W`` escalates to an error. A
+    regression in this transform therefore will NOT fail the `-W` build and
+    will NOT show up in a text grep (the content is still present, just in
+    the wrong node). Any change here must be verified STRUCTURALLY — assert
+    that transformed example blocks produce a ``literal_block`` node and no
+    ``definition_list`` wrapping the code.
     """
     in_fence = False
     rewritten = []
@@ -61,6 +70,7 @@ def _markdown_docstring_to_rst(app, what, name, obj, options, lines):
         if stripped.startswith("```"):
             if not in_fence:
                 rewritten.append("::")
+                rewritten.append("")  # blank line REQUIRED before the literal block
                 in_fence = True
             else:
                 in_fence = False
@@ -79,7 +89,9 @@ def _markdown_docstring_to_rst(app, what, name, obj, options, lines):
             # line (as shipped by a hand-written Rust docstring) — pad it
             # out instead of letting docutils reject it.
             rewritten.append(stripped[0] * len(rewritten[-1].rstrip()))
-        elif in_fence and line:
+        elif in_fence:
+            # Indent every fenced line, including blanks ("    " + "" is a
+            # no-op), so the literal block stays intact.
             rewritten.append("    " + line)
         else:
             rewritten.append(line)
