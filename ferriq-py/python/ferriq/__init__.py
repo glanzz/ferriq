@@ -62,6 +62,10 @@ from ._ferriq import (
     InvalidQubitError,
     InvalidGateError,
     InvalidParameterError,
+    # OpenQASM import
+    QasmError,
+    QasmProgram,
+    parse_qasm,
     # Compiler
     Compiler,
     OptimizationLevel,
@@ -139,6 +143,9 @@ __all__ = [
     "InvalidQubitError",
     "InvalidGateError",
     "InvalidParameterError",
+    "QasmError",
+    "QasmProgram",
+    "parse_qasm",
     
     # Gates
     "HGate", "XGate", "YGate", "ZGate",
