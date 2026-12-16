@@ -115,6 +115,13 @@ Circuits, simulation, observables, VQE/QAOA, the compiler, noise models,
 and hardware backends.
 :::
 
+:::{grid-item-card} Tutorials
+:link: tutorials/index
+:link-type: doc
+Error correction, spin-chain dynamics, error mitigation and random circuit
+sampling, each as one page of Python.
+:::
+
 :::{grid-item-card} Examples
 :link: examples/index
 :link-type: doc
@@ -163,6 +170,13 @@ guide/gates-caching
 guide/compiler
 guide/noise
 guide/backends
+```
+
+```{toctree}
+:hidden:
+:caption: Tutorials
+
+tutorials/index
 ```
 
 ```{toctree}
