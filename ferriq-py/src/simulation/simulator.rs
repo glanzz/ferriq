@@ -4,8 +4,10 @@ use crate::noise::hardware::PyHardwareNoiseModel;
 use ferriq_core::noise::types::NoiseChannel;
 use ferriq_state::AdaptiveState;
 use pyo3::prelude::*;
-use rand::Rng;
+use rand::rngs::StdRng;
+use rand::{Rng, SeedableRng};
 use std::collections::HashMap;
+use std::sync::Mutex;
 
 #[pyclass(from_py_object, name = "SimulatorConfig")]
 #[derive(Clone)]
@@ -44,6 +46,9 @@ pub struct PySimulator {
     /// Runs noiseless circuits with gate fusion and the parallel kernels.
     /// Kept between calls so its fusion cache helps parameter sweeps.
     engine: ferriq_sim::Simulator,
+    /// Draws for measurement, readout and noise. Seeded from
+    /// `SimulatorConfig.seed` when one is given, so runs repeat exactly.
+    rng: Mutex<StdRng>,
 }
 
 #[pymethods]
@@ -53,7 +58,15 @@ impl PySimulator {
     fn new(config: Option<PySimulatorConfig>) -> Self {
         let config = config.unwrap_or_else(|| PySimulatorConfig::new(1024, None, None));
         let engine = ferriq_sim::Simulator::new(ferriq_sim::SimulatorConfig::default());
-        Self { config, engine }
+        let rng = match config.seed {
+            Some(seed) => StdRng::seed_from_u64(seed),
+            None => StdRng::from_entropy(),
+        };
+        Self {
+            config,
+            engine,
+            rng: Mutex::new(rng),
+        }
     }
 
     fn run(&self, py: Python<'_>, circuit: &PyCircuit) -> PyResult<PySimulationResult> {
@@ -69,19 +82,40 @@ impl PySimulator {
                 state: result.state,
             });
         }
-        self.run_single_shot(circuit)
+        let mut rng = self.lock_rng();
+        self.run_single_shot(circuit, &mut rng)
     }
 
     fn run_with_shots(
         &self,
+        py: Python<'_>,
         circuit: &PyCircuit,
         shots: usize,
     ) -> PyResult<HashMap<String, usize>> {
-        let mut counts = HashMap::new();
+        // Without noise every shot sees the same final state, so simulate
+        // once and draw all the shots from its probabilities.
+        if self.config.noise_model.is_none() && !circuit.inner.is_empty() {
+            let engine = &self.engine;
+            let inner = &circuit.inner;
+            let result = py
+                .detach(|| engine.run(inner))
+                .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string()))?;
+            // Lock only after the GIL is back, so a second Python thread
+            // waiting on the lock cannot block this one from returning.
+            let mut rng = self.lock_rng();
+            return Ok(sample_counts(
+                &result.state.to_dense_vec(),
+                circuit.inner.num_qubits(),
+                shots,
+                &mut rng,
+            ));
+        }
 
+        let mut rng = self.lock_rng();
+        let mut counts = HashMap::new();
         for _ in 0..shots {
-            let mut result = self.run_single_shot(circuit)?;
-            let outcome = self.measure_all_qubits(&mut result.state)?;
+            let mut result = self.run_single_shot(circuit, &mut rng)?;
+            let outcome = self.measure_all_qubits(&mut result.state, &mut rng)?;
             *counts.entry(outcome).or_insert(0) += 1;
         }
 
@@ -89,8 +123,44 @@ impl PySimulator {
     }
 }
 
+/// Draws `shots` basis states from the probabilities of `amplitudes` and
+/// counts them, keyed as bit strings with qubit 0 on the right.
+fn sample_counts(
+    amplitudes: &[num_complex::Complex64],
+    num_qubits: usize,
+    shots: usize,
+    rng: &mut StdRng,
+) -> HashMap<String, usize> {
+    let mut cumulative = Vec::with_capacity(amplitudes.len());
+    let mut total = 0.0;
+    for amplitude in amplitudes {
+        total += amplitude.norm_sqr();
+        cumulative.push(total);
+    }
+
+    let mut counts = HashMap::new();
+    for _ in 0..shots {
+        let r = rng.gen::<f64>() * total;
+        let index = cumulative
+            .partition_point(|&c| c <= r)
+            .min(amplitudes.len() - 1);
+        let key = format!("{:0width$b}", index, width = num_qubits);
+        *counts.entry(key).or_insert(0) += 1;
+    }
+    counts
+}
+
 impl PySimulator {
-    fn run_single_shot(&self, circuit: &PyCircuit) -> PyResult<PySimulationResult> {
+    fn lock_rng(&self) -> std::sync::MutexGuard<'_, StdRng> {
+        // A panic while the lock was held leaves the generator usable.
+        self.rng.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn run_single_shot(
+        &self,
+        circuit: &PyCircuit,
+        rng: &mut StdRng,
+    ) -> PyResult<PySimulationResult> {
         let num_qubits = circuit.inner.num_qubits();
         let mut state = AdaptiveState::new(num_qubits)
             .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string()))?;
@@ -151,7 +221,7 @@ impl PySimulator {
 
             // Apply noise if enabled
             if let Some(noise_model) = &self.config.noise_model {
-                self.apply_noise(&mut state, noise_model, qubits)?;
+                self.apply_noise(&mut state, noise_model, qubits, rng)?;
             }
         }
 
@@ -163,6 +233,7 @@ impl PySimulator {
         state: &mut AdaptiveState,
         noise_model: &PyHardwareNoiseModel,
         qubits: &[ferriq_core::QubitId],
+        rng: &mut StdRng,
     ) -> PyResult<()> {
         let n = qubits.len();
         let gate_noise = if n == 1 {
@@ -178,8 +249,6 @@ impl PySimulator {
         } else {
             return Ok(());
         };
-
-        let mut rng = rand::thread_rng();
 
         // Apply amplitude damping
         for (i, channel) in gate_noise.amplitude_damping.iter().enumerate() {
@@ -257,10 +326,9 @@ impl PySimulator {
         Ok(())
     }
 
-    fn measure_all_qubits(&self, state: &mut AdaptiveState) -> PyResult<String> {
+    fn measure_all_qubits(&self, state: &mut AdaptiveState, rng: &mut StdRng) -> PyResult<String> {
         let num_qubits = state.num_qubits();
         let mut outcome = String::with_capacity(num_qubits);
-        let mut rng = rand::thread_rng();
 
         for i in 0..num_qubits {
             let mut bit = state
