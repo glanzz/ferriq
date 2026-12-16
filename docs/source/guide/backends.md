@@ -10,7 +10,7 @@ myst:
 Experimental. Hardware backends, the transpiler and routing are outside
 Ferriq's stable core, and their APIs may change in any release. From the
 `ferriq` crate, enable them with the `experimental-backend` feature:
-`ferriq = { version = "0.1", features = ["experimental-backend"] }`.
+`ferriq = { version = "0.2", features = ["experimental-backend"] }`.
 ```
 
 `ferriq-backend` puts execution targets behind one interface, so the same

@@ -121,7 +121,7 @@ compiler demos.)
 
 ## Python examples
 
-Located in [`ferriq-py/examples/`](https://github.com/glanzz/simq/tree/main/ferriq-py/examples):
+Located in [`ferriq-py/examples/`](https://github.com/glanzz/ferriq/tree/main/ferriq-py/examples):
 
 | Script | What it shows |
 |--------|---------------|

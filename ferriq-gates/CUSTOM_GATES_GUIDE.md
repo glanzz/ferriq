@@ -550,5 +550,5 @@ Look for:
 ## See also
 
 - [Matrix operations](./src/matrix_ops.rs)
-- [Gates and compile-time caching](https://glanzz.github.io/simq/guide/gates-caching.html)
-- [Building circuits](https://glanzz.github.io/simq/guide/circuits.html)
+- [Gates and compile-time caching](https://glanzz.github.io/ferriq/guide/gates-caching.html)
+- [Building circuits](https://glanzz.github.io/ferriq/guide/circuits.html)

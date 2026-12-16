@@ -60,7 +60,7 @@ counts = simulator.run_with_shots(circuit, shots=1000)
 falcon = ferriq.HardwareNoiseModel.ibm_falcon_5q()
 ```
 
-[`ferriq-py/examples/noise_simulation.py`](https://github.com/glanzz/simq/blob/main/ferriq-py/examples/noise_simulation.py)
+[`ferriq-py/examples/noise_simulation.py`](https://github.com/glanzz/ferriq/blob/main/ferriq-py/examples/noise_simulation.py)
 is a commented walkthrough. It builds noise channels, attaches them to a
 hardware model, and compares noisy and ideal measurement distributions.
 

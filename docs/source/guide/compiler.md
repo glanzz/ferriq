@@ -84,4 +84,4 @@ templates, and add property tests that check semantic equivalence. The
 existing test suites show the pattern (e.g. comparing state vectors before
 and after optimization on random circuits).
 
-More detail: [`ferriq-compiler/README.md`](https://github.com/glanzz/simq/blob/main/ferriq-compiler/README.md).
+More detail: [`ferriq-compiler/README.md`](https://github.com/glanzz/ferriq/blob/main/ferriq-compiler/README.md).

@@ -3,7 +3,7 @@
 [![Coverage Status](https://coveralls.io/repos/github/glanzz/simq/badge.svg?branch=main)](https://coveralls.io/github/glanzz/simq?branch=main)
 [![Crates.io](https://img.shields.io/crates/v/ferriq.svg)](https://crates.io/crates/ferriq)
 [![Documentation](https://docs.rs/ferriq/badge.svg)](https://docs.rs/ferriq)
-[![Docs Site](https://github.com/glanzz/simq/actions/workflows/docs.yml/badge.svg)](https://glanzz.github.io/simq/)
+[![Docs Site](https://github.com/glanzz/ferriq/actions/workflows/docs.yml/badge.svg)](https://glanzz.github.io/ferriq/)
 [![License](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue.svg)](LICENSE)
 
 Ferriq (formerly SimQ) is an exact state-vector quantum simulator written in Rust, with Python bindings. It is built for variational algorithms such as VQE and QAOA.
@@ -24,10 +24,10 @@ The `experimental-backend` feature adds hardware backends (IBM Quantum through Q
 
 ```toml
 [dependencies]
-ferriq = "0.1"
+ferriq = "0.2"
 ```
 
-To follow `main` instead, use `ferriq = { git = "https://github.com/glanzz/simq" }`. For Python 3.9 or later, run `pip install ferriq`. PyPI has wheels for Linux and Windows. On macOS, pip builds Ferriq from source until the macOS wheels are up, so you need Rust installed first. [Installation](https://glanzz.github.io/simq/getting-started/installation.html) has the details.
+To follow `main` instead, use `ferriq = { git = "https://github.com/glanzz/ferriq" }`. For Python 3.9 or later, run `pip install ferriq`. PyPI has wheels for Linux and Windows. On macOS, pip builds Ferriq from source until the macOS wheels are up, so you need Rust installed first. [Installation](https://glanzz.github.io/ferriq/getting-started/installation.html) has the details.
 
 ```rust
 use ferriq::QuantumCircuit;
@@ -115,7 +115,7 @@ This needs Qiskit 1.2 or later (`pip install "ferriq[qiskit]"`).
 Parameter sweeps and observable arrays work as they do
 in Qiskit. Measurements must come at the end of the circuit; mid-circuit
 measurement, reset and classical control flow raise an error. The
-[Qiskit guide](https://glanzz.github.io/simq/guide/qiskit.html) has the
+[Qiskit guide](https://glanzz.github.io/ferriq/guide/qiskit.html) has the
 details.
 
 ## Features
@@ -145,29 +145,29 @@ details.
 
 ## Documentation
 
-The documentation site is [glanzz.github.io/simq](https://glanzz.github.io/simq/):
+The documentation site is [glanzz.github.io/ferriq](https://glanzz.github.io/ferriq/):
 
 | Section | What's there |
 |---------|--------------|
-| [Installation](https://glanzz.github.io/simq/getting-started/installation.html) | Rust crate setup and Python bindings via maturin |
-| [Quickstart (Rust)](https://glanzz.github.io/simq/getting-started/quickstart-rust.html) | A first circuit, simulated |
-| [Quickstart (Python)](https://glanzz.github.io/simq/getting-started/quickstart-python.html) | The same in Python |
-| [User guide](https://glanzz.github.io/simq/guide/circuits.html) | Circuits, simulation, VQE/QAOA, using Ferriq from Qiskit, compiler, noise, experimental backends |
-| [Examples](https://glanzz.github.io/simq/examples/) | A list of every runnable example in the workspace |
-| [Architecture](https://glanzz.github.io/simq/architecture/) | How the eight crates fit together |
-| [Contributing](https://glanzz.github.io/simq/contributing/) | Dev setup, testing, and the PR workflow |
+| [Installation](https://glanzz.github.io/ferriq/getting-started/installation.html) | Rust crate setup and Python bindings via maturin |
+| [Quickstart (Rust)](https://glanzz.github.io/ferriq/getting-started/quickstart-rust.html) | A first circuit, simulated |
+| [Quickstart (Python)](https://glanzz.github.io/ferriq/getting-started/quickstart-python.html) | The same in Python |
+| [User guide](https://glanzz.github.io/ferriq/guide/circuits.html) | Circuits, simulation, VQE/QAOA, using Ferriq from Qiskit, compiler, noise, experimental backends |
+| [Examples](https://glanzz.github.io/ferriq/examples/) | A list of every runnable example in the workspace |
+| [Architecture](https://glanzz.github.io/ferriq/architecture/) | How the eight crates fit together |
+| [Contributing](https://glanzz.github.io/ferriq/contributing/) | Dev setup, testing, and the PR workflow |
 
 The Rust API reference is on [docs.rs/ferriq](https://docs.rs/ferriq). To build it locally, run `cargo doc --workspace --exclude ferriq-py --no-deps --open`.
 
 ## Contributing
 
-Start with [CONTRIBUTING.md](CONTRIBUTING.md). The [contributing guide](https://glanzz.github.io/simq/contributing/) covers coding standards and the pull request workflow. Issues labelled [good first issue](https://github.com/glanzz/simq/labels/good%20first%20issue) are a good place to begin. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+Start with [CONTRIBUTING.md](CONTRIBUTING.md). The [contributing guide](https://glanzz.github.io/ferriq/contributing/) covers coding standards and the pull request workflow. Issues labelled [good first issue](https://github.com/glanzz/ferriq/labels/good%20first%20issue) are a good place to begin. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ### Development setup
 
 ```bash
 # Clone the repository
-git clone https://github.com/glanzz/simq.git
+git clone https://github.com/glanzz/ferriq.git
 cd simq
 
 # Build the project (ferriq-py is built separately with maturin)

@@ -6,8 +6,8 @@ authors:
   - given-names: Bhargav
     family-names: Chickmagalur Nanjundappa
     alias: glanzz
-repository-code: "https://github.com/glanzz/simq"
-url: "https://glanzz.github.io/simq/"
+repository-code: "https://github.com/glanzz/ferriq"
+url: "https://glanzz.github.io/ferriq/"
 license:
   - MIT
   - Apache-2.0
