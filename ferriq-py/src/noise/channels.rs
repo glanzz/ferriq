@@ -40,6 +40,7 @@ impl PyDepolarizingChannel {
         self.inner.error_probability()
     }
 
+    /// A debug representation showing the configured error probability.
     fn __repr__(&self) -> String {
         format!("DepolarizingChannel(p={})", self.inner.error_probability())
     }
@@ -103,6 +104,7 @@ impl PyAmplitudeDamping {
         self.inner.gamma()
     }
 
+    /// A debug representation showing the configured decay probability.
     fn __repr__(&self) -> String {
         format!("AmplitudeDamping(gamma={})", self.inner.gamma())
     }
@@ -166,6 +168,7 @@ impl PyPhaseDamping {
         self.inner.lambda()
     }
 
+    /// A debug representation showing the configured dephasing probability.
     fn __repr__(&self) -> String {
         format!("PhaseDamping(lambda={})", self.inner.lambda())
     }
@@ -238,6 +241,7 @@ impl PyReadoutError {
         self.inner.average_error()
     }
 
+    /// A debug representation showing the configured error rates.
     fn __repr__(&self) -> String {
         format!("ReadoutError(p01={}, p10={})", self.inner.p01(), self.inner.p10())
     }

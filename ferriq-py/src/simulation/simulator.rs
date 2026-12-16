@@ -7,6 +7,13 @@ use pyo3::prelude::*;
 use rand::Rng;
 use std::collections::HashMap;
 
+/// Configuration for a :class:`Simulator`.
+///
+/// Bundles the knobs that control how a simulation is run: the number of
+/// measurement shots to sample, an optional random seed, and an optional
+/// :class:`HardwareNoiseModel` describing device imperfections to apply
+/// during execution. Pass a configured instance to :class:`Simulator` to
+/// control its behavior.
 #[pyclass(from_py_object, name = "SimulatorConfig")]
 #[derive(Clone)]
 pub struct PySimulatorConfig {
@@ -17,8 +24,18 @@ pub struct PySimulatorConfig {
 
 #[pymethods]
 impl PySimulatorConfig {
+    /// Create a new simulator configuration.
+    ///
+    /// Args:
+    ///     shots: Number of measurement shots to sample when running with
+    ///         :meth:`Simulator.run_with_shots`.
+    ///     seed: Optional random seed. Currently unused by the simulator's
+    ///         internal RNG, reserved for future reproducibility support.
+    ///     noise_model: Optional :class:`HardwareNoiseModel` to apply during
+    ///         simulation. When ``None``, circuits run noiselessly.
     #[new]
     #[pyo3(signature = (shots=1024, seed=None, noise_model=None))]
+    #[pyo3(text_signature = "(shots=1024, seed=None, noise_model=None)")]
     fn new(shots: usize, seed: Option<u64>, noise_model: Option<PyHardwareNoiseModel>) -> Self {
         Self {
             shots,
@@ -27,17 +44,27 @@ impl PySimulatorConfig {
         }
     }
 
+    /// The configured number of measurement shots.
     #[getter]
     fn shots(&self) -> usize {
         self.shots
     }
 
+    /// Set the number of measurement shots.
     #[setter]
     fn set_shots(&mut self, shots: usize) {
         self.shots = shots;
     }
 }
 
+/// Quantum circuit simulator.
+///
+/// Executes a :class:`Circuit` against a state-vector backend, with optional
+/// hardware noise. Noiseless circuits run through an optimizing engine with
+/// gate fusion and parallel kernels for speed; when a
+/// :class:`HardwareNoiseModel` is configured, each shot is simulated
+/// individually with stochastic noise and readout errors applied. Configure
+/// behavior at construction time with a :class:`SimulatorConfig`.
 #[pyclass(name = "Simulator")]
 pub struct PySimulator {
     config: PySimulatorConfig,
@@ -48,14 +75,32 @@ pub struct PySimulator {
 
 #[pymethods]
 impl PySimulator {
+    /// Create a new simulator.
+    ///
+    /// Args:
+    ///     config: Optional :class:`SimulatorConfig` controlling shots, seed,
+    ///         and noise model. Defaults to 1024 shots with no noise model.
     #[new]
     #[pyo3(signature = (config=None))]
+    #[pyo3(text_signature = "(config=None)")]
     fn new(config: Option<PySimulatorConfig>) -> Self {
         let config = config.unwrap_or_else(|| PySimulatorConfig::new(1024, None, None));
         let engine = ferriq_sim::Simulator::new(ferriq_sim::SimulatorConfig::default());
         Self { config, engine }
     }
 
+    /// Run `circuit` once and return its final state.
+    ///
+    /// When no noise model is configured, the circuit is executed on the
+    /// optimizing noiseless engine (released from the GIL) since the result
+    /// does not depend on random draws. When a noise model is configured,
+    /// a single noisy shot is simulated instead.
+    ///
+    /// Args:
+    ///     circuit: The :class:`Circuit` to execute.
+    ///
+    /// Returns:
+    ///     SimulationResult: The resulting state vector and associated data.
     fn run(&self, py: Python<'_>, circuit: &PyCircuit) -> PyResult<PySimulationResult> {
         // Without noise the final state does not depend on random draws, so
         // the optimizing simulator can run it, with the GIL released.
@@ -72,6 +117,19 @@ impl PySimulator {
         self.run_single_shot(circuit)
     }
 
+    /// Run `circuit` repeatedly and tally measurement outcomes.
+    ///
+    /// Each shot is simulated independently (including any configured
+    /// noise), then all qubits are measured and the resulting bitstring
+    /// (most significant qubit first) is tallied.
+    ///
+    /// Args:
+    ///     circuit: The :class:`Circuit` to execute.
+    ///     shots: Number of times to run and measure the circuit.
+    ///
+    /// Returns:
+    ///     dict[str, int]: Mapping from measured bitstring to how many of
+    ///     the shots produced it.
     fn run_with_shots(
         &self,
         circuit: &PyCircuit,
@@ -90,6 +148,8 @@ impl PySimulator {
 }
 
 impl PySimulator {
+    /// Simulate one shot of `circuit`, applying noise after each gate if a
+    /// noise model is configured. Not exposed to Python.
     fn run_single_shot(&self, circuit: &PyCircuit) -> PyResult<PySimulationResult> {
         let num_qubits = circuit.inner.num_qubits();
         let mut state = AdaptiveState::new(num_qubits)
@@ -158,6 +218,9 @@ impl PySimulator {
         Ok(PySimulationResult { state })
     }
 
+    /// Stochastically apply amplitude damping, phase damping, and
+    /// depolarizing noise for a gate acting on `qubits`, sampled from
+    /// `noise_model`. Not exposed to Python.
     fn apply_noise(
         &self,
         state: &mut AdaptiveState,
@@ -237,6 +300,8 @@ impl PySimulator {
         Ok(())
     }
 
+    /// Apply a single Kraus operator to `qubit` and renormalize the state.
+    /// Not exposed to Python.
     fn apply_kraus_op(
         &self,
         state: &mut AdaptiveState,
@@ -257,6 +322,9 @@ impl PySimulator {
         Ok(())
     }
 
+    /// Measure every qubit in `state`, applying readout error if a noise
+    /// model is configured, and return the outcome as a bitstring (most
+    /// significant qubit first). Not exposed to Python.
     fn measure_all_qubits(&self, state: &mut AdaptiveState) -> PyResult<String> {
         let num_qubits = state.num_qubits();
         let mut outcome = String::with_capacity(num_qubits);

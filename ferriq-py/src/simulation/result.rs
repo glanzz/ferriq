@@ -40,6 +40,12 @@ fn pauli_expectation(amplitudes: &[Complex64], x_mask: usize, z_mask: usize) -> 
     sum * y_phase
 }
 
+/// The outcome of a single :class:`Simulator` run.
+///
+/// Wraps the final quantum state produced by simulating a circuit, and
+/// exposes it as NumPy arrays (:attr:`state_vector`, :attr:`probabilities`)
+/// or as Pauli expectation values via :meth:`pauli_expectations`, without
+/// requiring repeated shots.
 #[pyclass(name = "SimulationResult")]
 pub struct PySimulationResult {
     pub state: AdaptiveState,
@@ -47,12 +53,21 @@ pub struct PySimulationResult {
 
 #[pymethods]
 impl PySimulationResult {
+    /// The final state vector as a dense NumPy array of complex amplitudes.
+    ///
+    /// The array has length ``2**num_qubits``, indexed in the standard
+    /// computational basis ordering.
     #[getter]
     fn state_vector<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<Complex64>> {
         let dense_vec = self.state.to_dense_vec();
         PyArray1::from_vec(py, dense_vec)
     }
 
+    /// Measurement probabilities for each basis state, as a NumPy array of
+    /// ``float64``.
+    ///
+    /// The array has length ``2**num_qubits``; entry ``i`` is the
+    /// probability of measuring basis state ``i``.
     #[getter]
     fn probabilities<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyArray1<f64>>> {
         let num_qubits = self.state.num_qubits();
@@ -71,6 +86,18 @@ impl PySimulationResult {
     /// Each string is given by two bit masks: `x_masks[k]` has bit q set
     /// where term k has X or Y on qubit q, and `z_masks[k]` where it has Z or
     /// Y. Returns one complex value per term, without any coefficient.
+    ///
+    /// Args:
+    ///     x_masks: Bitmask per Pauli term selecting qubits with an X or Y.
+    ///     z_masks: Bitmask per Pauli term selecting qubits with a Z or Y
+    ///         (same length as ``x_masks``).
+    ///
+    /// Returns:
+    ///     numpy.ndarray: One complex expectation value per term.
+    ///
+    /// Raises:
+    ///     ValueError: If ``x_masks`` and ``z_masks`` differ in length, or a
+    ///         mask references a qubit outside the state.
     fn pauli_expectations<'py>(
         &self,
         py: Python<'py>,
