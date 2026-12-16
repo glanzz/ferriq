@@ -8,7 +8,7 @@ myst:
 
 Every example below is in the repository and runs as is. Rust
 examples run with `cargo run -p <crate> --example <name>`; Python examples
-run with `python <script>` after building the bindings.
+run with `python <script>` after `pip install ferriq`.
 
 ```{toctree}
 :hidden:
@@ -17,6 +17,7 @@ circuits
 states
 variational
 gates-compiler
+python
 ```
 
 ## Start here
@@ -117,18 +118,12 @@ themselves.)
 
 ## Python examples
 
-Located in [`ferriq-py/examples/`](https://github.com/glanzz/ferriq/tree/main/ferriq-py/examples):
-
-| Script | What it shows |
-|--------|---------------|
-| `00_getting_started.py` | End-to-end tour of the Python API |
-| `basic_circuit.py` | Circuit construction and simulation |
-| `parameterized_circuit.py` | Parameterized gates and sweeps |
-| `noise_simulation.py` | Noise channels and hardware models |
-| `vqe_example.py` | Complete VQE optimization loop |
+Full code and captured output for all five examples are on the
+[Python examples page](python.md): a getting-started tour, circuit
+construction and simulation, parameterized gates and sweeps, noise
+simulation with hardware device profiles, and a from-scratch VQE
+optimization loop.
 
 ```bash
-cd ferriq-py
-maturin develop --release
-python examples/vqe_example.py
+pip install ferriq
 ```
