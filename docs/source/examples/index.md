@@ -15,6 +15,8 @@ run with `python <script>` after building the bindings.
 
 circuits
 states
+variational
+gates-compiler
 ```
 
 ## Start here
@@ -79,14 +81,11 @@ fn main() {
 
 ### Full-scale VQE and QAOA
 
-| Example | Command |
-|---------|---------|
-| H₂ molecule ground state | `cargo run -p ferriq-sim --example vqe_h2_molecule` |
-| MaxCut with QAOA | `cargo run -p ferriq-sim --example qaoa_maxcut` |
-| Longer QAOA walkthrough | `cargo run -p ferriq-sim --example qaoa_comprehensive` |
-| Optimizer comparison (L-BFGS vs Nelder-Mead vs GD) | `cargo run -p ferriq-sim --example optimizer_comparison` |
-| Convergence monitoring | `cargo run -p ferriq-sim --example convergence_monitoring` |
-| Gradient method fallback | `cargo run -p ferriq-sim --example gradient_fallback` |
+Full code and captured output for all six examples are on the
+[variational algorithms page](variational.md): H2 molecule ground state,
+MaxCut with QAOA, QAOA across graph topologies and problem types, an
+optimizer comparison (gradient descent, adaptive VQE, momentum, Adam),
+convergence monitoring, and gradient computation with automatic fallback.
 
 ## States, measurement, and observables
 
@@ -105,17 +104,16 @@ circuit validation, circuit serialization, and parameter tracking.
 
 ## Gates and compiler
 
-| Example | Command |
-|---------|---------|
-| Custom gates tutorial | `cargo run -p ferriq-gates --example custom_gates_tutorial` |
-| Gate matrices | `cargo run -p ferriq-gates --example gate_matrices` |
-| Compile-time lookup tables | `cargo run -p ferriq-gates --example lookup_table_demo` |
-| Optimization pipeline | `cargo run -p ferriq-compiler --example pipeline_demo` |
-| Gate fusion | `cargo run -p ferriq-compiler --example gate_fusion` |
-| Diagonal gate optimization | `cargo run --example diagonal_gate_optimization` |
+Full code and captured output for all 14 examples are on the
+[gates and compiler page](gates-compiler.md): custom gate construction,
+compile-time gate matrices, lookup tables for small-angle rotations,
+diagonal gate optimization, the optimization pipeline and levels, gate
+fusion, compilation caching, circuit analysis and resource estimation,
+gate commutation rules, execution planning, gate decomposition, lazy gate
+evaluation, adaptive/hardware-aware compilation, and template matching.
 
-(See [the compiler guide](../guide/compiler.md) for the full list of
-compiler demos.)
+(See [the compiler guide](../guide/compiler.md) for more on the passes
+themselves.)
 
 ## Python examples
 
