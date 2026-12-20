@@ -117,9 +117,10 @@ covers other agents that read `SKILL.md` files.
 ### Your own agent
 
 Any MCP client can start the server over stdio. With the
-[MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk):
+[MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
+(`pip install mcp`):
 
-```python
+```{code-block} python
 import asyncio
 
 from mcp import ClientSession, StdioServerParameters
