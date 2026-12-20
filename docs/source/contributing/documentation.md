@@ -46,6 +46,7 @@ docs/
     ├── getting-started/    # installation + quickstarts
     ├── guide/              # user guide (one topic per page)
     ├── examples/           # runnable example catalogue
+    ├── agents/             # ferriq-mcp for AI agent developers
     ├── api/                # Rust + Python API reference pages
     ├── architecture/       # crate-level architecture
     └── contributing/       # this section

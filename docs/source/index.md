@@ -129,6 +129,13 @@ Runnable examples, including Bell states, teleportation, VQE for the H₂
 ground state and QAOA for MaxCut.
 :::
 
+:::{grid-item-card} AI agents
+:link: agents/index
+:link-type: doc
+Give AI agents Ferriq's simulator through ferriq-mcp, so they check their
+circuits and answer with computed numbers.
+:::
+
 :::{grid-item-card} Architecture
 :link: architecture/index
 :link-type: doc
@@ -184,6 +191,14 @@ tutorials/index
 :caption: Examples
 
 examples/index
+```
+
+```{toctree}
+:hidden:
+:caption: AI agents
+
+agents/index
+agents/grounding
 ```
 
 ```{toctree}
