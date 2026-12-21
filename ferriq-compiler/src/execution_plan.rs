@@ -286,95 +286,56 @@ impl ExecutionPlanner {
 
     /// Generate an optimized plan that reorders gates for better parallelization
     ///
-    /// This uses a greedy algorithm to maximize parallelism while preserving
-    /// circuit semantics (respecting dependencies).
+    /// Each gate goes into the earliest layer after the last gate that
+    /// touched any of its qubits (as-soon-as-possible scheduling), which
+    /// preserves circuit semantics and gives the minimum depth. Gates within
+    /// a layer are listed in circuit order.
+    ///
+    /// Runs in O(gates x qubits per gate) time with one counter per qubit.
     pub fn generate_optimized_plan(&self, circuit: &Circuit) -> ExecutionPlan {
-        // Build dependency graph
-        let deps = self.build_dependency_graph(circuit);
-
-        // Topological sort with parallelization
-        let layers = self.schedule_with_dependencies(circuit, &deps);
+        let layers = self.schedule_asap(circuit);
 
         let mut plan = ExecutionPlan::new(layers, circuit.len());
         plan.resources = self.estimate_resources(circuit);
         plan
     }
 
-    /// Build dependency graph for circuit gates
-    fn build_dependency_graph(&self, circuit: &Circuit) -> HashMap<usize, Vec<usize>> {
-        let mut deps: HashMap<usize, Vec<usize>> = HashMap::new();
-        let mut last_gate_on_qubit: HashMap<QubitId, usize> = HashMap::new();
+    /// Assign every gate to its as-soon-as-possible layer.
+    ///
+    /// `next_free[q]` is the first layer that qubit `q` is free in. A gate's
+    /// layer is the latest `next_free` among its qubits, and the gate then
+    /// occupies those qubits up to that layer. All gates that are ready at
+    /// the same time act on disjoint qubits, so this is the same layering a
+    /// ready-queue scheduler produces, without rescanning the whole circuit
+    /// once per layer.
+    fn schedule_asap(&self, circuit: &Circuit) -> Vec<ExecutionLayer> {
+        // Size by the widest qubit index actually used, so an operation
+        // that names a qubit past `num_qubits` cannot index out of bounds.
+        let width = circuit
+            .operations()
+            .flat_map(|op| op.qubits().iter().map(|q| q.index() + 1))
+            .max()
+            .unwrap_or(0)
+            .max(circuit.num_qubits());
+        let mut next_free: Vec<usize> = vec![0; width];
+        let mut layers: Vec<ExecutionLayer> = Vec::new();
 
         for (idx, op) in circuit.operations().enumerate() {
-            let mut gate_deps = Vec::new();
-
-            // Find dependencies: gates on the same qubits
-            for qubit in op.qubits() {
-                if let Some(&prev_idx) = last_gate_on_qubit.get(qubit) {
-                    gate_deps.push(prev_idx);
-                }
-                last_gate_on_qubit.insert(*qubit, idx);
+            let qubits = op.qubits();
+            let layer_idx = qubits
+                .iter()
+                .map(|q| next_free[q.index()])
+                .max()
+                .unwrap_or(0);
+            for qubit in qubits {
+                next_free[qubit.index()] = layer_idx + 1;
             }
 
-            deps.insert(idx, gate_deps);
-        }
-
-        deps
-    }
-
-    /// Schedule gates into layers respecting dependencies
-    fn schedule_with_dependencies(
-        &self,
-        circuit: &Circuit,
-        deps: &HashMap<usize, Vec<usize>>,
-    ) -> Vec<ExecutionLayer> {
-        let operations: Vec<_> = circuit.operations().collect();
-        let mut layers = Vec::new();
-        let mut scheduled = HashSet::new();
-        let mut ready_queue: Vec<usize> = Vec::new();
-
-        // Find gates with no dependencies (ready to execute)
-        for (idx, gate_deps) in deps.iter() {
-            if gate_deps.is_empty() {
-                ready_queue.push(*idx);
+            if layer_idx == layers.len() {
+                layers.push(ExecutionLayer::new());
             }
-        }
-
-        while !ready_queue.is_empty() {
-            let mut layer = ExecutionLayer::new();
-            let mut used_in_layer = Vec::new();
-
-            // Greedily add gates to current layer
-            for &idx in &ready_queue {
-                let op = operations[idx];
-                let qubits = op.qubits();
-                let gate_time = self.get_gate_time(op.gate().name());
-
-                if layer.can_add(qubits) {
-                    layer.add_gate(idx, qubits, gate_time);
-                    used_in_layer.push(idx);
-                }
-            }
-
-            // Remove scheduled gates from ready queue
-            for &idx in &used_in_layer {
-                ready_queue.retain(|&x| x != idx);
-                scheduled.insert(idx);
-            }
-
-            // Add newly ready gates
-            for (idx, gate_deps) in deps.iter() {
-                if !scheduled.contains(idx)
-                    && !ready_queue.contains(idx)
-                    && gate_deps.iter().all(|&dep| scheduled.contains(&dep))
-                {
-                    ready_queue.push(*idx);
-                }
-            }
-
-            if !layer.is_empty() {
-                layers.push(layer);
-            }
+            let gate_time = self.get_gate_time(op.gate().name());
+            layers[layer_idx].add_gate(idx, qubits, gate_time);
         }
 
         layers
@@ -641,6 +602,109 @@ mod tests {
         let plan = planner.generate_plan(&circuit);
         assert_eq!(plan.resources.peak_qubits, 30);
         assert_eq!(plan.resources.peak_memory, usize::MAX);
+    }
+
+    /// The ready-queue scheduler this module used before ASAP scheduling,
+    /// kept here as the reference the new one must match layer for layer.
+    fn reference_layers(circuit: &Circuit) -> Vec<Vec<usize>> {
+        let ops: Vec<_> = circuit.operations().collect();
+        let mut last_on_qubit: HashMap<QubitId, usize> = HashMap::new();
+        let mut deps: Vec<Vec<usize>> = Vec::new();
+        for (idx, op) in ops.iter().enumerate() {
+            let mut d = Vec::new();
+            for q in op.qubits() {
+                if let Some(&prev) = last_on_qubit.get(q) {
+                    d.push(prev);
+                }
+                last_on_qubit.insert(*q, idx);
+            }
+            deps.push(d);
+        }
+        let mut scheduled = vec![false; ops.len()];
+        let mut layers = Vec::new();
+        while scheduled.iter().any(|s| !s) {
+            let mut layer = ExecutionLayer::new();
+            let ready: Vec<usize> = (0..ops.len())
+                .filter(|&i| !scheduled[i] && deps[i].iter().all(|&d| scheduled[d]))
+                .collect();
+            for &i in &ready {
+                if layer.can_add(ops[i].qubits()) {
+                    layer.add_gate(i, ops[i].qubits(), 1.0);
+                }
+            }
+            for &i in &layer.gates {
+                scheduled[i] = true;
+            }
+            let mut gates = layer.gates;
+            gates.sort_unstable();
+            layers.push(gates);
+        }
+        layers
+    }
+
+    fn pseudo_random_circuit(num_qubits: usize, num_gates: usize, seed: u64) -> Circuit {
+        let one = Arc::new(MockGate {
+            name: "H".to_string(),
+        });
+        let two = Arc::new(MockGate {
+            name: "CNOT".to_string(),
+        });
+        let mut circuit = Circuit::new(num_qubits);
+        let mut x = seed;
+        let mut next = move || {
+            // xorshift64: deterministic, no dev-dependency needed
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            x
+        };
+        for _ in 0..num_gates {
+            let a = (next() as usize) % num_qubits;
+            if next() % 3 == 0 {
+                let b = (a + 1 + (next() as usize) % (num_qubits - 1)) % num_qubits;
+                circuit
+                    .add_gate(two.clone(), &[QubitId::new(a), QubitId::new(b)])
+                    .unwrap();
+            } else {
+                circuit.add_gate(one.clone(), &[QubitId::new(a)]).unwrap();
+            }
+        }
+        circuit
+    }
+
+    #[test]
+    fn test_optimized_plan_matches_ready_queue_scheduler() {
+        let planner = ExecutionPlanner::new();
+        for seed in 1..=20u64 {
+            let circuit = pseudo_random_circuit(6, 120, seed);
+            let plan = planner.generate_optimized_plan(&circuit);
+            let got: Vec<Vec<usize>> = plan.layers.iter().map(|l| l.gates.clone()).collect();
+            assert_eq!(got, reference_layers(&circuit), "seed {seed}");
+            assert_eq!(plan.depth, got.len());
+            assert_eq!(plan.layers.iter().map(|l| l.len()).sum::<usize>(), 120);
+        }
+    }
+
+    #[test]
+    fn test_optimized_plan_layers_are_in_circuit_order_and_disjoint() {
+        let circuit = pseudo_random_circuit(8, 500, 42);
+        let plan = ExecutionPlanner::new().generate_optimized_plan(&circuit);
+        let ops: Vec<_> = circuit.operations().collect();
+        for layer in &plan.layers {
+            assert!(layer.gates.windows(2).all(|w| w[0] < w[1]));
+            let touched: usize = layer.gates.iter().map(|&g| ops[g].qubits().len()).sum();
+            assert_eq!(touched, layer.qubits.len());
+        }
+    }
+
+    #[test]
+    fn test_optimized_plan_handles_long_circuits() {
+        // A 200k-gate circuit on 10 qubits: the old scheduler rescanned
+        // every gate once per layer, which took minutes at this size.
+        let circuit = pseudo_random_circuit(10, 200_000, 7);
+        let plan = ExecutionPlanner::new().generate_optimized_plan(&circuit);
+        assert_eq!(plan.gate_count, 200_000);
+        assert_eq!(plan.layers.iter().map(|l| l.len()).sum::<usize>(), 200_000);
     }
 
     /// Lines 385-386: Default impl for ExecutionPlanner.
