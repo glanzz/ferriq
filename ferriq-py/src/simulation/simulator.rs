@@ -103,12 +103,7 @@ impl PySimulator {
             // Lock only after the GIL is back, so a second Python thread
             // waiting on the lock cannot block this one from returning.
             let mut rng = self.lock_rng();
-            return Ok(sample_counts(
-                &result.state.to_dense_vec(),
-                circuit.inner.num_qubits(),
-                shots,
-                &mut rng,
-            ));
+            return Ok(sample_counts(&result.state, circuit.inner.num_qubits(), shots, &mut rng));
         }
 
         let mut rng = self.lock_rng();
@@ -123,31 +118,90 @@ impl PySimulator {
     }
 }
 
-/// Draws `shots` basis states from the probabilities of `amplitudes` and
+/// Draws `shots` basis states from the probabilities of `state` and
 /// counts them, keyed as bit strings with qubit 0 on the right.
+///
+/// The draws are the same as indexing a cumulative probability array with
+/// `rng.gen::<f64>() * total` for each shot, so a seed gives the same counts
+/// as before. Instead of building that array (8 bytes per basis state, on
+/// top of a dense copy of the state), the draws are sorted and matched to
+/// basis states in one sweep over the amplitudes. Extra memory is one `f64`
+/// per shot, plus one entry per stored amplitude for a sparse state.
 fn sample_counts(
-    amplitudes: &[num_complex::Complex64],
+    state: &AdaptiveState,
     num_qubits: usize,
     shots: usize,
     rng: &mut StdRng,
 ) -> HashMap<String, usize> {
-    let mut cumulative = Vec::with_capacity(amplitudes.len());
-    let mut total = 0.0;
-    for amplitude in amplitudes {
-        total += amplitude.norm_sqr();
-        cumulative.push(total);
+    let dimension = 1usize << num_qubits;
+    match state {
+        AdaptiveState::Dense(dense) => {
+            let probs = dense
+                .amplitudes()
+                .iter()
+                .enumerate()
+                .map(|(i, a)| (i, a.norm_sqr()));
+            sample_counts_from(probs, dimension, num_qubits, shots, rng)
+        },
+        AdaptiveState::Sparse { state: sparse, .. } => {
+            // Basis states with no stored amplitude add exactly 0.0 to the
+            // running total, so skipping them gives the same sums.
+            let mut entries: Vec<(usize, f64)> = sparse
+                .amplitudes()
+                .iter()
+                .map(|(&i, a)| (i as usize, a.norm_sqr()))
+                .collect();
+            entries.sort_unstable_by_key(|&(i, _)| i);
+            sample_counts_from(entries.into_iter(), dimension, num_qubits, shots, rng)
+        },
+    }
+}
+
+/// `probs` yields `(basis index, probability)` in increasing index order;
+/// indices it skips have probability zero.
+fn sample_counts_from<I>(
+    probs: I,
+    dimension: usize,
+    num_qubits: usize,
+    shots: usize,
+    rng: &mut StdRng,
+) -> HashMap<String, usize>
+where
+    I: Iterator<Item = (usize, f64)> + Clone,
+{
+    let total: f64 = probs.clone().fold(0.0, |sum, (_, p)| sum + p);
+
+    let mut draws: Vec<f64> = (0..shots).map(|_| rng.gen::<f64>() * total).collect();
+    draws.sort_unstable_by(f64::total_cmp);
+
+    // For each draw r, the outcome is the first basis state whose running
+    // total exceeds r, or the last basis state if none does.
+    let mut by_index: HashMap<usize, usize> = HashMap::new();
+    let mut probs = probs;
+    let mut running = 0.0;
+    let mut current: Option<usize> = None;
+    for r in draws {
+        while current.is_none() || running <= r {
+            match probs.next() {
+                Some((index, p)) => {
+                    running += p;
+                    current = Some(index);
+                },
+                None => {
+                    current = Some(dimension - 1);
+                    running = f64::INFINITY;
+                },
+            }
+        }
+        *by_index
+            .entry(current.unwrap_or(dimension - 1))
+            .or_insert(0) += 1;
     }
 
-    let mut counts = HashMap::new();
-    for _ in 0..shots {
-        let r = rng.gen::<f64>() * total;
-        let index = cumulative
-            .partition_point(|&c| c <= r)
-            .min(amplitudes.len() - 1);
-        let key = format!("{:0width$b}", index, width = num_qubits);
-        *counts.entry(key).or_insert(0) += 1;
-    }
-    counts
+    by_index
+        .into_iter()
+        .map(|(index, count)| (format!("{:0width$b}", index, width = num_qubits), count))
+        .collect()
 }
 
 impl PySimulator {
