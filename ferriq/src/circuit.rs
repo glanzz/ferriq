@@ -436,9 +436,18 @@ fn sample_counts(
     seed: Option<u64>,
 ) -> Result<MeasurementCounts, SimulatorError> {
     let num_qubits = state.num_qubits();
-    let amplitudes = state.to_dense_vec();
-    let dense = DenseState::from_amplitudes(num_qubits, &amplitudes)
-        .map_err(|e| SimulatorError::MeasurementFailed(e.to_string()))?;
+    // A dense final state is sampled in place. Copying it first (once into a
+    // Vec, then again into a DenseState) held three copies of a state that
+    // can be gigabytes. A sparse state still has to be expanded once.
+    let expanded;
+    let dense: &DenseState = match state {
+        AdaptiveState::Dense(dense) => dense,
+        AdaptiveState::Sparse { .. } => {
+            expanded = DenseState::from_amplitudes(num_qubits, &state.to_dense_vec())
+                .map_err(|e| SimulatorError::MeasurementFailed(e.to_string()))?;
+            &expanded
+        },
+    };
 
     let mut rng: rand::rngs::StdRng = match seed {
         Some(s) => SeedableRng::seed_from_u64(s),
@@ -448,7 +457,7 @@ fn sample_counts(
 
     let sampling = ComputationalBasis::new()
         .with_collapse(false)
-        .sample(&dense, shots, &mut rng_fn)
+        .sample(dense, shots, &mut rng_fn)
         .map_err(|e| SimulatorError::MeasurementFailed(e.to_string()))?;
 
     Ok(MeasurementCounts::from_counts(sampling.to_bitstring_counts(num_qubits)))
@@ -457,6 +466,45 @@ fn sample_counts(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shot_counts_match_sampling_a_copy_of_the_state() {
+        // The old path copied the state into a fresh DenseState first; the
+        // counts for a seed must be the same without the copy.
+        let mut qc = QuantumCircuit::new(6);
+        for q in 0..6 {
+            qc.h(q).ry(0.2 * q as f64, q);
+        }
+        qc.cnot(0, 5).rz(0.4, 3);
+        let state = qc.simulate().unwrap().state;
+        assert!(state.is_dense());
+
+        let copy = DenseState::from_amplitudes(6, &state.to_dense_vec()).unwrap();
+        let mut rng: rand::rngs::StdRng = SeedableRng::seed_from_u64(11);
+        let mut rng_fn = || rng.gen::<f64>();
+        let want = ComputationalBasis::new()
+            .with_collapse(false)
+            .sample(&copy, 700, &mut rng_fn)
+            .unwrap()
+            .to_bitstring_counts(6);
+
+        let got = sample_counts(&state, 700, Some(11)).unwrap();
+        assert_eq!(got.counts(), &want);
+    }
+
+    #[test]
+    fn shot_counts_from_a_sparse_state() {
+        let mut qc = QuantumCircuit::new(20);
+        qc.h(0);
+        for q in 0..19 {
+            qc.cnot(q, q + 1);
+        }
+        let state = qc.simulate().unwrap().state;
+        assert!(state.is_sparse());
+        let counts = sample_counts(&state, 400, Some(2)).unwrap();
+        assert_eq!(counts.total_shots(), 400);
+        assert_eq!(counts.num_outcomes(), 2);
+    }
 
     #[test]
     fn bell_state_fluent() {
