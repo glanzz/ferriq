@@ -404,7 +404,7 @@ pub fn recommend_backend(circuit: &Circuit) -> RecommendedBackend {
     }
     let non_clifford = circuit
         .operations()
-        .filter(|op| !crate::stabilizer::is_clifford_gate_name(op.gate().name()))
+        .filter(|op| crate::stabilizer::clifford_gate(op.gate().as_ref()).is_none())
         .count();
     // Cap the exponent so this never overflows regardless of circuit size.
     let log2_term_bound = non_clifford.min(STATEVECTOR_COMFORTABLE_QUBITS);
