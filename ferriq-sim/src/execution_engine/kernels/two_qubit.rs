@@ -5,6 +5,7 @@
 //! coarse-grained rayon tasks (`with_min_len`) so fork/join overhead stays
 //! negligible (issue #76).
 
+use super::structured::SparseRows;
 use super::Matrix4x4;
 use crate::execution_engine::error::{ExecutionError, Result};
 use num_complex::Complex64;
@@ -72,6 +73,7 @@ pub fn apply_two_qubit_dense(
     };
 
     let num_subspaces = n / 4;
+    let sparse_rows = SparseRows::new(gate);
 
     let apply_at = |state_ptr: *mut Complex64, k: usize| {
         let base = expand_two_qubit_base(k, q_min, q_max);
@@ -79,6 +81,10 @@ pub fn apply_two_qubit_dense(
 
         // Safety: each k maps to a disjoint 4-tuple of in-bounds indices
         unsafe {
+            if let Some(rows) = &sparse_rows {
+                rows.apply(state_ptr, &idx);
+                return;
+            }
             let a = [
                 *state_ptr.add(idx[0]),
                 *state_ptr.add(idx[1]),
@@ -311,6 +317,78 @@ pub fn apply_swap(
 
 #[cfg(test)]
 mod tests {
+    // Test support: deterministic random numbers and structured matrices.
+    struct Rng(u64);
+    impl Rng {
+        fn next(&mut self) -> u64 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            self.0
+        }
+        fn c(&mut self) -> Complex64 {
+            let f = |x: u64| (x >> 11) as f64 / (1u64 << 53) as f64 - 0.5;
+            Complex64::new(f(self.next()), f(self.next()))
+        }
+    }
+
+    /// Dense, diagonal, permutation, controlled-U and diagonal-with-ones.
+    fn structured<const N: usize>(rng: &mut Rng, kind: usize) -> [[Complex64; N]; N] {
+        let z = Complex64::new(0.0, 0.0);
+        let o = Complex64::new(1.0, 0.0);
+        let mut g = [[z; N]; N];
+        match kind % 5 {
+            0 => g.iter_mut().flatten().for_each(|x| *x = rng.c()),
+            1 => (0..N).for_each(|i| g[i][i] = rng.c()),
+            2 => (0..N).for_each(|i| g[(i * 3 + 1) % N][i] = o),
+            3 => {
+                (0..N - 2).for_each(|i| g[i][i] = o);
+                for row in g.iter_mut().skip(N - 2) {
+                    for x in row.iter_mut().skip(N - 2) {
+                        *x = rng.c();
+                    }
+                }
+            },
+            _ => {
+                (0..N).for_each(|i| g[i][i] = o);
+                g[N - 1][N - 1] = Complex64::from_polar(1.0, 0.7);
+            },
+        }
+        g
+    }
+
+    /// The dense product this kernel always used before, as the reference.
+    fn reference(gate: &Matrix4x4, q1: usize, q2: usize, state: &mut [Complex64]) {
+        let (lo, hi) = (q1.min(q2), q1.max(q2));
+        for k in 0..state.len() / 4 {
+            let idx = get_two_qubit_indices(expand_two_qubit_base(k, lo, hi), q1, q2);
+            let a = idx.map(|i| state[i]);
+            for (o, &out) in idx.iter().enumerate() {
+                let g = &gate[o];
+                state[out] = g[0] * a[0] + g[1] * a[1] + g[2] * a[2] + g[3] * a[3];
+            }
+        }
+    }
+
+    #[test]
+    fn structured_matrices_match_dense_product() {
+        let mut rng = Rng(2024);
+        for case in 0..40 {
+            let gate: Matrix4x4 = structured(&mut rng, case);
+            let n = 14;
+            let q1 = (rng.next() % n) as usize;
+            let q2 = (q1 + 1 + (rng.next() % (n - 1)) as usize) % n as usize;
+            let start: Vec<Complex64> = (0..1 << n).map(|_| rng.c()).collect();
+            let mut want = start.clone();
+            reference(&gate, q1, q2, &mut want);
+            for parallel in [false, true] {
+                let mut got = start.clone();
+                apply_two_qubit_dense(&gate, q1, q2, &mut got, parallel, 1).unwrap();
+                assert!(got == want, "case {case}, parallel {parallel}");
+            }
+        }
+    }
+
     use super::*;
     use approx::assert_abs_diff_eq;
 
