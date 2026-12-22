@@ -5,6 +5,7 @@
 [![Documentation](https://docs.rs/ferriq/badge.svg)](https://docs.rs/ferriq)
 [![Docs Site](https://github.com/glanzz/ferriq/actions/workflows/docs.yml/badge.svg)](https://glanzz.github.io/ferriq/)
 [![License](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue.svg)](LICENSE)
+[![Qiskit Ecosystem](https://qisk.it/e-6862d211)](https://qisk.it/e)
 
 Ferriq (formerly SimQ) is an exact state-vector quantum simulator written in Rust, with Python bindings. It is built for variational algorithms such as VQE and QAOA.
 
