@@ -233,6 +233,56 @@ mod tests {
         assert_eq!(seen, vec![2, 0, 2, 1]);
     }
 
+    /// Two- and three-qubit gates take the layer after the latest one on
+    /// any of their qubits. Check every gate's reported layer against the
+    /// compiler's execution plan on a circuit mixing 1, 2 and 3-qubit gates.
+    #[test]
+    fn test_layer_based_error_layers_match_plan_for_multi_qubit_gates() {
+        use ferriq_compiler::execution_plan::ExecutionPlanner;
+        use ferriq_gates::standard::{CNot, Toffoli};
+
+        let q = QubitId::new;
+        let mut circuit = Circuit::new(4);
+        circuit.add_gate(Arc::new(Hadamard), &[q(0)]).unwrap(); // layer 0
+        circuit.add_gate(Arc::new(Hadamard), &[q(1)]).unwrap(); // layer 0
+        circuit.add_gate(Arc::new(CNot), &[q(0), q(1)]).unwrap(); // layer 1
+        circuit.add_gate(Arc::new(PauliX), &[q(3)]).unwrap(); // layer 0
+        circuit
+            .add_gate(Arc::new(Toffoli), &[q(1), q(3), q(2)])
+            .unwrap(); // layer 2
+        circuit.add_gate(Arc::new(PauliX), &[q(0)]).unwrap(); // layer 2
+        circuit.add_gate(Arc::new(CNot), &[q(2), q(0)]).unwrap(); // layer 3
+
+        let plan = ExecutionPlanner::new().generate_optimized_plan(&circuit);
+        let mut plan_layer = vec![usize::MAX; circuit.len()];
+        for (layer, l) in plan.layers.iter().enumerate() {
+            for &g in &l.gates {
+                plan_layer[g] = layer;
+            }
+        }
+        assert_eq!(plan_layer, vec![0, 0, 1, 0, 2, 2, 3]);
+
+        let executor = ParallelExecutor::new(ParallelStrategy::LayerBased);
+        for (failing, &want) in plan_layer.iter().enumerate() {
+            let mut state = AdaptiveState::new(4).unwrap();
+            let mut calls = 0;
+            let result = executor.execute(&circuit, &mut state, |_, _| {
+                calls += 1;
+                if calls == failing + 1 {
+                    Err(ExecutionError::Internal("fail here".to_string()))
+                } else {
+                    Ok(())
+                }
+            });
+            match result {
+                Err(ExecutionError::ParallelExecutionFailed { layer, .. }) => {
+                    assert_eq!(layer, want, "gate {failing}")
+                },
+                other => panic!("Expected ParallelExecutionFailed, got {:?}", other),
+            }
+        }
+    }
+
     #[test]
     fn test_layer_based_error_reports_the_gates_layer() {
         // H(0), X(1) share layer 0; the second H(0) is in layer 1.
