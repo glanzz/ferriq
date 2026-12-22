@@ -309,33 +309,29 @@ impl ExecutionPlanner {
     /// ready-queue scheduler produces, without rescanning the whole circuit
     /// once per layer.
     fn schedule_asap(&self, circuit: &Circuit) -> Vec<ExecutionLayer> {
-        // Size by the widest qubit index actually used, so an operation
-        // that names a qubit past `num_qubits` cannot index out of bounds.
-        let width = circuit
-            .operations()
-            .flat_map(|op| op.qubits().iter().map(|q| q.index() + 1))
-            .max()
-            .unwrap_or(0)
-            .max(circuit.num_qubits());
-        let mut next_free: Vec<usize> = vec![0; width];
+        // `num_qubits` is the circuit's width. `operations_mut` can still
+        // push an operation on a qubit past it; such a qubit is skipped
+        // here rather than indexing out of bounds.
+        let mut next_free: Vec<usize> = vec![0; circuit.num_qubits()];
         let mut layers: Vec<ExecutionLayer> = Vec::new();
 
         for (idx, op) in circuit.operations().enumerate() {
             let qubits = op.qubits();
             let layer_idx = qubits
                 .iter()
-                .map(|q| next_free[q.index()])
+                .filter_map(|q| next_free.get(q.index()).copied())
                 .max()
                 .unwrap_or(0);
             for qubit in qubits {
-                next_free[qubit.index()] = layer_idx + 1;
+                if let Some(slot) = next_free.get_mut(qubit.index()) {
+                    *slot = layer_idx + 1;
+                }
             }
 
             if layer_idx == layers.len() {
                 layers.push(ExecutionLayer::new());
             }
-            let gate_time = self.get_gate_time(op.gate().name());
-            layers[layer_idx].add_gate(idx, qubits, gate_time);
+            layers[layer_idx].add_gate(idx, qubits, self.get_gate_time(op.gate().name()));
         }
 
         layers
