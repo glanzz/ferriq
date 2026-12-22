@@ -2,22 +2,17 @@
 
 use crate::execution_engine::config::ParallelStrategy;
 use crate::execution_engine::error::{ExecutionError, Result};
-use ferriq_compiler::execution_plan::ExecutionPlanner;
 use ferriq_core::{Circuit, GateOp};
 use ferriq_state::AdaptiveState;
 
 /// Parallel executor for quantum circuits
 pub struct ParallelExecutor {
     strategy: ParallelStrategy,
-    planner: ExecutionPlanner,
 }
 
 impl ParallelExecutor {
     pub fn new(strategy: ParallelStrategy) -> Self {
-        Self {
-            strategy,
-            planner: ExecutionPlanner::new(),
-        }
+        Self { strategy }
     }
 
     /// Execute circuit with parallel gate execution
@@ -41,6 +36,17 @@ impl ParallelExecutor {
     }
 
     /// Execute gates in parallel layers
+    ///
+    /// Gates run one at a time, even when a layer holds several. The
+    /// threads work inside a single gate instead: once the state reaches
+    /// `ExecutionConfig::parallel_threshold` amplitudes, a kernel such as
+    /// `apply_single_qubit_dense` splits the amplitude array into chunks
+    /// and updates them on rayon's threads.
+    ///
+    /// Running the gates in circuit order is a valid layer-by-layer order,
+    /// so no execution plan is built: building one cost time and memory on
+    /// every run and changed nothing about the work done. Build the plan
+    /// here once gates in the same layer run concurrently.
     fn execute_layer_based<F>(
         &self,
         circuit: &Circuit,
@@ -50,22 +56,27 @@ impl ParallelExecutor {
     where
         F: FnMut(&GateOp, &mut AdaptiveState) -> Result<()>,
     {
-        let plan = self.planner.generate_optimized_plan(circuit);
-        let operations: Vec<_> = circuit.operations().collect();
-
-        for (layer_idx, layer) in plan.layers.iter().enumerate() {
-            // For now, execute sequentially within layer
-            // TODO: Implement true parallel execution with state partitioning
-            for &gate_idx in &layer.gates {
-                if let Some(op) = operations.get(gate_idx) {
-                    apply_gate(op, state).map_err(|e| ExecutionError::ParallelExecutionFailed {
-                        layer: layer_idx,
-                        reason: format!("{}", e),
-                    })?;
+        // A gate's layer is one past the latest layer on any of its qubits.
+        // It is tracked only so a failure reports the same layer number the
+        // execution plan would give.
+        let mut next_free = vec![0usize; circuit.num_qubits()];
+        for op in circuit.operations() {
+            let layer = op
+                .qubits()
+                .iter()
+                .filter_map(|q| next_free.get(q.index()).copied())
+                .max()
+                .unwrap_or(0);
+            for q in op.qubits() {
+                if let Some(slot) = next_free.get_mut(q.index()) {
+                    *slot = layer + 1;
                 }
             }
+            apply_gate(op, state).map_err(|e| ExecutionError::ParallelExecutionFailed {
+                layer,
+                reason: format!("{}", e),
+            })?;
         }
-
         Ok(())
     }
 
@@ -191,6 +202,109 @@ mod tests {
             assert!(executor
                 .execute(&circuit, &mut state, no_op_gate_fn)
                 .is_ok());
+        }
+    }
+
+    #[test]
+    fn test_layer_based_runs_gates_in_circuit_order() {
+        let mut circuit = Circuit::new(3);
+        circuit
+            .add_gate(Arc::new(Hadamard), &[QubitId::new(2)])
+            .unwrap();
+        circuit
+            .add_gate(Arc::new(PauliX), &[QubitId::new(0)])
+            .unwrap();
+        circuit
+            .add_gate(Arc::new(Hadamard), &[QubitId::new(2)])
+            .unwrap();
+        circuit
+            .add_gate(Arc::new(PauliX), &[QubitId::new(1)])
+            .unwrap();
+
+        let executor = ParallelExecutor::new(ParallelStrategy::LayerBased);
+        let mut state = AdaptiveState::new(3).unwrap();
+        let mut seen = Vec::new();
+        executor
+            .execute(&circuit, &mut state, |op, _| {
+                seen.push(op.qubits()[0].index());
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(seen, vec![2, 0, 2, 1]);
+    }
+
+    /// Two- and three-qubit gates take the layer after the latest one on
+    /// any of their qubits. Check every gate's reported layer against the
+    /// compiler's execution plan on a circuit mixing 1, 2 and 3-qubit gates.
+    #[test]
+    fn test_layer_based_error_layers_match_plan_for_multi_qubit_gates() {
+        use ferriq_compiler::execution_plan::ExecutionPlanner;
+        use ferriq_gates::standard::{CNot, Toffoli};
+
+        let q = QubitId::new;
+        let mut circuit = Circuit::new(4);
+        circuit.add_gate(Arc::new(Hadamard), &[q(0)]).unwrap(); // layer 0
+        circuit.add_gate(Arc::new(Hadamard), &[q(1)]).unwrap(); // layer 0
+        circuit.add_gate(Arc::new(CNot), &[q(0), q(1)]).unwrap(); // layer 1
+        circuit.add_gate(Arc::new(PauliX), &[q(3)]).unwrap(); // layer 0
+        circuit
+            .add_gate(Arc::new(Toffoli), &[q(1), q(3), q(2)])
+            .unwrap(); // layer 2
+        circuit.add_gate(Arc::new(PauliX), &[q(0)]).unwrap(); // layer 2
+        circuit.add_gate(Arc::new(CNot), &[q(2), q(0)]).unwrap(); // layer 3
+
+        let plan = ExecutionPlanner::new().generate_optimized_plan(&circuit);
+        let mut plan_layer = vec![usize::MAX; circuit.len()];
+        for (layer, l) in plan.layers.iter().enumerate() {
+            for &g in &l.gates {
+                plan_layer[g] = layer;
+            }
+        }
+        assert_eq!(plan_layer, vec![0, 0, 1, 0, 2, 2, 3]);
+
+        let executor = ParallelExecutor::new(ParallelStrategy::LayerBased);
+        for (failing, &want) in plan_layer.iter().enumerate() {
+            let mut state = AdaptiveState::new(4).unwrap();
+            let mut calls = 0;
+            let result = executor.execute(&circuit, &mut state, |_, _| {
+                calls += 1;
+                if calls == failing + 1 {
+                    Err(ExecutionError::Internal("fail here".to_string()))
+                } else {
+                    Ok(())
+                }
+            });
+            match result {
+                Err(ExecutionError::ParallelExecutionFailed { layer, .. }) => {
+                    assert_eq!(layer, want, "gate {failing}")
+                },
+                other => panic!("Expected ParallelExecutionFailed, got {:?}", other),
+            }
+        }
+    }
+
+    #[test]
+    fn test_layer_based_error_reports_the_gates_layer() {
+        // H(0), X(1) share layer 0; the second H(0) is in layer 1.
+        let mut circuit = make_circuit();
+        circuit
+            .add_gate(Arc::new(Hadamard), &[QubitId::new(0)])
+            .unwrap();
+
+        let executor = ParallelExecutor::new(ParallelStrategy::LayerBased);
+        let mut state = AdaptiveState::new(2).unwrap();
+        let mut calls = 0;
+        let result = executor.execute(&circuit, &mut state, |_, _| {
+            calls += 1;
+            if calls == 3 {
+                Err(ExecutionError::Internal("third gate".to_string()))
+            } else {
+                Ok(())
+            }
+        });
+        match result {
+            Err(ExecutionError::ParallelExecutionFailed { layer, .. }) => assert_eq!(layer, 1),
+            other => panic!("Expected ParallelExecutionFailed, got {:?}", other),
         }
     }
 
