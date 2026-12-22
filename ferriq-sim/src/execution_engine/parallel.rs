@@ -37,11 +37,16 @@ impl ParallelExecutor {
 
     /// Execute gates in parallel layers
     ///
-    /// Gates inside a layer still run one after another; the parallelism
-    /// is inside each gate kernel. Running the gates in circuit order is a
-    /// valid layer-by-layer order, so no execution plan is built: building
-    /// one cost time and memory on every run and changed nothing about the
-    /// work done. Build the plan here once layers run concurrently.
+    /// Gates run one at a time, even when a layer holds several. The
+    /// threads work inside a single gate instead: once the state reaches
+    /// `ExecutionConfig::parallel_threshold` amplitudes, a kernel such as
+    /// `apply_single_qubit_dense` splits the amplitude array into chunks
+    /// and updates them on rayon's threads.
+    ///
+    /// Running the gates in circuit order is a valid layer-by-layer order,
+    /// so no execution plan is built: building one cost time and memory on
+    /// every run and changed nothing about the work done. Build the plan
+    /// here once gates in the same layer run concurrently.
     fn execute_layer_based<F>(
         &self,
         circuit: &Circuit,
