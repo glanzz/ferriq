@@ -309,9 +309,9 @@ impl ExecutionPlanner {
     /// ready-queue scheduler produces, without rescanning the whole circuit
     /// once per layer.
     fn schedule_asap(&self, circuit: &Circuit) -> Vec<ExecutionLayer> {
-        // `num_qubits` is the circuit's width. `operations_mut` can still
-        // push an operation on a qubit past it; such a qubit is skipped
-        // here rather than indexing out of bounds.
+        // One counter per qubit, so the circuit's height (`num_qubits`).
+        // `operations_mut` can still push an operation on a qubit past it;
+        // such a qubit is skipped here rather than indexing out of bounds.
         let mut next_free: Vec<usize> = vec![0; circuit.num_qubits()];
         let mut layers: Vec<ExecutionLayer> = Vec::new();
 
