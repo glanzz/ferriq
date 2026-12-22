@@ -8,6 +8,7 @@ pub mod diagonal;
 pub mod matrix;
 pub mod single_qubit;
 pub mod sparse;
+mod structured;
 pub mod three_qubit;
 pub mod two_qubit;
 

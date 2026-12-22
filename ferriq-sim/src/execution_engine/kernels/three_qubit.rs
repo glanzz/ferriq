@@ -3,7 +3,10 @@
 //! Provides a general dense kernel for arbitrary 8×8 (three-qubit) gates such
 //! as Toffoli (CCNOT) and Fredkin (CSWAP).
 
+use super::structured::SparseRows;
 use super::Matrix8x8;
+
+const MIN_PAR_SUBSPACES: usize = 1 << 10;
 use crate::execution_engine::error::{ExecutionError, Result};
 use num_complex::Complex64;
 use rayon::prelude::*;
@@ -62,38 +65,21 @@ pub fn apply_three_qubit_dense(
     sorted.sort_unstable();
 
     let num_subspaces = n / 8;
+    let sparse_rows = SparseRows::new(gate);
 
-    if use_parallel && n >= parallel_threshold {
-        let state_ptr_addr = state.as_mut_ptr() as usize;
-        (0..num_subspaces).into_par_iter().for_each(|k| {
-            let base = expand_three_qubit_base(k, &sorted);
-            let idx = get_three_qubit_indices(base, qubit1, qubit2, qubit3);
+    let apply_at = |state_ptr: *mut Complex64, k: usize| {
+        let base = expand_three_qubit_base(k, &sorted);
+        let idx = get_three_qubit_indices(base, qubit1, qubit2, qubit3);
 
-            // Safety: each k maps to a disjoint 8-tuple of in-bounds indices
-            unsafe {
-                let state_ptr = state_ptr_addr as *mut Complex64;
-                let mut a = [Complex64::new(0.0, 0.0); 8];
-                for (m, &i) in idx.iter().enumerate() {
-                    a[m] = *state_ptr.add(i);
-                }
-
-                for (out_idx, &out) in idx.iter().enumerate() {
-                    let mut sum = Complex64::new(0.0, 0.0);
-                    for (in_idx, &amp) in a.iter().enumerate() {
-                        sum += gate[out_idx][in_idx] * amp;
-                    }
-                    *state_ptr.add(out) = sum;
-                }
+        // Safety: each k maps to a disjoint 8-tuple of in-bounds indices
+        unsafe {
+            if let Some(rows) = &sparse_rows {
+                rows.apply(state_ptr, &idx);
+                return;
             }
-        });
-    } else {
-        for k in 0..num_subspaces {
-            let base = expand_three_qubit_base(k, &sorted);
-            let idx = get_three_qubit_indices(base, qubit1, qubit2, qubit3);
-
             let mut a = [Complex64::new(0.0, 0.0); 8];
             for (m, &i) in idx.iter().enumerate() {
-                a[m] = state[i];
+                a[m] = *state_ptr.add(i);
             }
 
             for (out_idx, &out) in idx.iter().enumerate() {
@@ -101,8 +87,23 @@ pub fn apply_three_qubit_dense(
                 for (in_idx, &amp) in a.iter().enumerate() {
                     sum += gate[out_idx][in_idx] * amp;
                 }
-                state[out] = sum;
+                *state_ptr.add(out) = sum;
             }
+        }
+    };
+
+    // Coarse rayon tasks, as in the two-qubit kernel: one task per 8-tuple
+    // spent more time in fork/join than in the arithmetic.
+    if use_parallel && n >= parallel_threshold && num_subspaces >= MIN_PAR_SUBSPACES * 2 {
+        let state_ptr_addr = state.as_mut_ptr() as usize;
+        (0..num_subspaces)
+            .into_par_iter()
+            .with_min_len(MIN_PAR_SUBSPACES)
+            .for_each(|k| apply_at(state_ptr_addr as *mut Complex64, k));
+    } else {
+        let state_ptr = state.as_mut_ptr();
+        for k in 0..num_subspaces {
+            apply_at(state_ptr, k);
         }
     }
 
@@ -150,6 +151,84 @@ fn get_three_qubit_indices(base: usize, qubit1: usize, qubit2: usize, qubit3: us
 
 #[cfg(test)]
 mod tests {
+    // Test support: deterministic random numbers and structured matrices.
+    struct Rng(u64);
+    impl Rng {
+        fn next(&mut self) -> u64 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            self.0
+        }
+        fn c(&mut self) -> Complex64 {
+            let f = |x: u64| (x >> 11) as f64 / (1u64 << 53) as f64 - 0.5;
+            Complex64::new(f(self.next()), f(self.next()))
+        }
+    }
+
+    /// Dense, diagonal, permutation, controlled-U and diagonal-with-ones.
+    fn structured<const N: usize>(rng: &mut Rng, kind: usize) -> [[Complex64; N]; N] {
+        let z = Complex64::new(0.0, 0.0);
+        let o = Complex64::new(1.0, 0.0);
+        let mut g = [[z; N]; N];
+        match kind % 5 {
+            0 => g.iter_mut().flatten().for_each(|x| *x = rng.c()),
+            1 => (0..N).for_each(|i| g[i][i] = rng.c()),
+            2 => (0..N).for_each(|i| g[(i * 3 + 1) % N][i] = o),
+            3 => {
+                (0..N - 2).for_each(|i| g[i][i] = o);
+                for row in g.iter_mut().skip(N - 2) {
+                    for x in row.iter_mut().skip(N - 2) {
+                        *x = rng.c();
+                    }
+                }
+            },
+            _ => {
+                (0..N).for_each(|i| g[i][i] = o);
+                g[N - 1][N - 1] = Complex64::from_polar(1.0, 0.7);
+            },
+        }
+        g
+    }
+
+    /// The dense product this kernel always used before, as the reference.
+    fn reference(gate: &Matrix8x8, q: [usize; 3], state: &mut [Complex64]) {
+        let mut sorted = q;
+        sorted.sort_unstable();
+        for k in 0..state.len() / 8 {
+            let base = expand_three_qubit_base(k, &sorted);
+            let idx = get_three_qubit_indices(base, q[0], q[1], q[2]);
+            let a = idx.map(|i| state[i]);
+            for (o, &out) in idx.iter().enumerate() {
+                let mut sum = Complex64::new(0.0, 0.0);
+                for (i, &amp) in a.iter().enumerate() {
+                    sum += gate[o][i] * amp;
+                }
+                state[out] = sum;
+            }
+        }
+    }
+
+    #[test]
+    fn structured_matrices_match_dense_product() {
+        let mut rng = Rng(99);
+        for case in 0..40 {
+            let gate: Matrix8x8 = structured(&mut rng, case);
+            let n = 14usize;
+            let q0 = (rng.next() as usize) % n;
+            let q1 = (q0 + 1 + (rng.next() as usize) % (n - 1)) % n;
+            let q2 = (0..n).rev().find(|x| *x != q0 && *x != q1).unwrap();
+            let start: Vec<Complex64> = (0..1 << n).map(|_| rng.c()).collect();
+            let mut want = start.clone();
+            reference(&gate, [q0, q1, q2], &mut want);
+            for parallel in [false, true] {
+                let mut got = start.clone();
+                apply_three_qubit_dense(&gate, q0, q1, q2, &mut got, parallel, 1).unwrap();
+                assert!(got == want, "case {case}, parallel {parallel}");
+            }
+        }
+    }
+
     use super::*;
     use approx::assert_abs_diff_eq;
 
