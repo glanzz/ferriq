@@ -87,6 +87,71 @@ pub trait Gate: Send + Sync + fmt::Debug {
     fn is_diagonal(&self) -> bool {
         false
     }
+
+    /// Which standard fixed-matrix gate this is, if any
+    ///
+    /// Simulators use this to pick a specialized kernel and to cache the
+    /// matrix. The answer belongs to the gate type itself, not to its
+    /// name: a custom gate that happens to be called "H" or "CNOT" keeps
+    /// the default `None` and always runs with its own matrix.
+    ///
+    /// Only gates whose matrix is exactly the one [`StandardGate`] names
+    /// should return `Some`.
+    fn standard_gate(&self) -> Option<StandardGate> {
+        None
+    }
+}
+
+/// A standard gate with a fixed, well-known matrix
+///
+/// Returned by [`Gate::standard_gate`]. Parameterized gates (rotations,
+/// phases) are not listed, because one type covers many matrices.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum StandardGate {
+    /// Identity
+    Identity,
+    /// Hadamard
+    H,
+    /// Pauli X
+    X,
+    /// Pauli Y
+    Y,
+    /// Pauli Z
+    Z,
+    /// Phase gate S = diag(1, i)
+    S,
+    /// S dagger
+    Sdg,
+    /// T = diag(1, e^(i pi/4))
+    T,
+    /// T dagger
+    Tdg,
+    /// Square root of X
+    SX,
+    /// Inverse square root of X
+    SXdg,
+    /// Controlled X (CNOT), control first
+    CX,
+    /// Controlled Z
+    CZ,
+    /// Swap of two qubits
+    Swap,
+    /// Toffoli (CCNOT), controls first
+    CCX,
+    /// Fredkin (controlled swap), control first
+    CSwap,
+}
+
+impl StandardGate {
+    /// Number of qubits the gate acts on
+    pub fn num_qubits(self) -> usize {
+        match self {
+            Self::CX | Self::CZ | Self::Swap => 2,
+            Self::CCX | Self::CSwap => 3,
+            _ => 1,
+        }
+    }
 }
 
 /// Trait for single-qubit diagonal gates

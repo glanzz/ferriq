@@ -88,7 +88,7 @@ pub use circuit_builder::CircuitBuilder;
 pub use circuit_debugger::{CircuitDebugger, DebuggerStatus, StepInfo};
 pub use dynamic_builder::DynamicCircuitBuilder;
 pub use error::QuantumError;
-pub use gate::{Gate, GateOp};
+pub use gate::{Gate, GateOp, StandardGate};
 pub use latex_renderer::{
     render as render_latex, render_with_config as render_latex_with_config, LatexConfig,
 };
