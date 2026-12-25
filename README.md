@@ -169,7 +169,7 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md). The [contributing guide](https://
 ```bash
 # Clone the repository
 git clone https://github.com/glanzz/ferriq.git
-cd simq
+cd ferriq
 
 # Build the project (ferriq-py is built separately with maturin)
 cargo build --workspace --exclude ferriq-py
