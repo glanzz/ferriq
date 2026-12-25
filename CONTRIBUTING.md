@@ -7,7 +7,7 @@ compiler passes and performance work are all welcome.
 
 ```bash
 git clone https://github.com/glanzz/ferriq.git
-cd simq
+cd ferriq
 cargo build --workspace --exclude ferriq-py
 cargo test  --workspace --exclude ferriq-py
 ```
