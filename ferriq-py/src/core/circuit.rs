@@ -163,8 +163,6 @@ impl PyCircuitBuilder {
         builder
             .apply_gate(Arc::new(Hadamard), &[qubit])
             .map(|_| ())
-            .map(|_| ())
-            .map(|_| ())
             .map_err(|e| e.into_pyerr())
     }
 
@@ -179,7 +177,6 @@ impl PyCircuitBuilder {
         let mut builder = self.inner.lock();
         builder
             .apply_gate(Arc::new(PauliX), &[qubit])
-            .map(|_| ())
             .map(|_| ())
             .map_err(|e| e.into_pyerr())
     }
@@ -196,7 +193,6 @@ impl PyCircuitBuilder {
         builder
             .apply_gate(Arc::new(PauliY), &[qubit])
             .map(|_| ())
-            .map(|_| ())
             .map_err(|e| e.into_pyerr())
     }
 
@@ -211,7 +207,6 @@ impl PyCircuitBuilder {
         let mut builder = self.inner.lock();
         builder
             .apply_gate(Arc::new(PauliZ), &[qubit])
-            .map(|_| ())
             .map(|_| ())
             .map_err(|e| e.into_pyerr())
     }
@@ -228,6 +223,20 @@ impl PyCircuitBuilder {
         builder
             .apply_gate(Arc::new(SGate), &[qubit])
             .map(|_| ())
+            .map_err(|e| e.into_pyerr())
+    }
+
+    /// Apply S† gate (inverse of S)
+    ///
+    /// Args:
+    ///     qubit: Qubit index to apply gate to
+    ///
+    /// Raises:
+    ///     InvalidQubitError: If qubit index is out of range
+    fn sdg(&mut self, qubit: usize) -> PyResult<()> {
+        let mut builder = self.inner.lock();
+        builder
+            .apply_gate(Arc::new(SGateDagger), &[qubit])
             .map(|_| ())
             .map_err(|e| e.into_pyerr())
     }
@@ -244,6 +253,35 @@ impl PyCircuitBuilder {
         builder
             .apply_gate(Arc::new(TGate), &[qubit])
             .map(|_| ())
+            .map_err(|e| e.into_pyerr())
+    }
+
+    /// Apply T† gate (inverse of T)
+    ///
+    /// Args:
+    ///     qubit: Qubit index to apply gate to
+    ///
+    /// Raises:
+    ///     InvalidQubitError: If qubit index is out of range
+    fn tdg(&mut self, qubit: usize) -> PyResult<()> {
+        let mut builder = self.inner.lock();
+        builder
+            .apply_gate(Arc::new(TGateDagger), &[qubit])
+            .map(|_| ())
+            .map_err(|e| e.into_pyerr())
+    }
+
+    /// Apply √X gate
+    ///
+    /// Args:
+    ///     qubit: Qubit index to apply gate to
+    ///
+    /// Raises:
+    ///     InvalidQubitError: If qubit index is out of range
+    fn sx(&mut self, qubit: usize) -> PyResult<()> {
+        let mut builder = self.inner.lock();
+        builder
+            .apply_gate(Arc::new(SXGate), &[qubit])
             .map(|_| ())
             .map_err(|e| e.into_pyerr())
     }
@@ -261,7 +299,6 @@ impl PyCircuitBuilder {
         builder
             .apply_gate(Arc::new(CNot), &[control, target])
             .map(|_| ())
-            .map(|_| ())
             .map_err(|e| e.into_pyerr())
     }
 
@@ -277,7 +314,6 @@ impl PyCircuitBuilder {
         let mut builder = self.inner.lock();
         builder
             .apply_gate(Arc::new(CZ), &[control, target])
-            .map(|_| ())
             .map(|_| ())
             .map_err(|e| e.into_pyerr())
     }
@@ -295,6 +331,39 @@ impl PyCircuitBuilder {
         builder
             .apply_gate(Arc::new(Swap), &[qubit1, qubit2])
             .map(|_| ())
+            .map_err(|e| e.into_pyerr())
+    }
+
+    /// Apply Toffoli (CCX) gate
+    ///
+    /// Args:
+    ///     control1: First control qubit index
+    ///     control2: Second control qubit index
+    ///     target: Target qubit index
+    ///
+    /// Raises:
+    ///     InvalidQubitError: If qubit indices are out of range or equal
+    fn ccx(&mut self, control1: usize, control2: usize, target: usize) -> PyResult<()> {
+        let mut builder = self.inner.lock();
+        builder
+            .apply_gate(Arc::new(Toffoli), &[control1, control2, target])
+            .map(|_| ())
+            .map_err(|e| e.into_pyerr())
+    }
+
+    /// Apply Fredkin (controlled-SWAP) gate
+    ///
+    /// Args:
+    ///     control: Control qubit index
+    ///     target1: First target qubit index
+    ///     target2: Second target qubit index
+    ///
+    /// Raises:
+    ///     InvalidQubitError: If qubit indices are out of range or equal
+    fn cswap(&mut self, control: usize, target1: usize, target2: usize) -> PyResult<()> {
+        let mut builder = self.inner.lock();
+        builder
+            .apply_gate(Arc::new(Fredkin), &[control, target1, target2])
             .map(|_| ())
             .map_err(|e| e.into_pyerr())
     }
@@ -312,7 +381,6 @@ impl PyCircuitBuilder {
         builder
             .apply_gate(Arc::new(RotationX::new(theta)), &[qubit])
             .map(|_| ())
-            .map(|_| ())
             .map_err(|e| e.into_pyerr())
     }
 
@@ -328,7 +396,6 @@ impl PyCircuitBuilder {
         let mut builder = self.inner.lock();
         builder
             .apply_gate(Arc::new(RotationY::new(theta)), &[qubit])
-            .map(|_| ())
             .map(|_| ())
             .map_err(|e| e.into_pyerr())
     }
@@ -346,6 +413,38 @@ impl PyCircuitBuilder {
         builder
             .apply_gate(Arc::new(RotationZ::new(theta)), &[qubit])
             .map(|_| ())
+            .map_err(|e| e.into_pyerr())
+    }
+
+    /// Apply phase gate, diag(1, e^(iθ))
+    ///
+    /// Args:
+    ///     qubit: Qubit index to apply gate to
+    ///     theta: Phase angle in radians
+    ///
+    /// Raises:
+    ///     InvalidQubitError: If qubit index is out of range
+    fn p(&mut self, qubit: usize, theta: f64) -> PyResult<()> {
+        let mut builder = self.inner.lock();
+        builder
+            .apply_gate(Arc::new(Phase::new(theta)), &[qubit])
+            .map(|_| ())
+            .map_err(|e| e.into_pyerr())
+    }
+
+    /// Apply ZZ rotation, exp(-iθ/2 Z⊗Z)
+    ///
+    /// Args:
+    ///     qubit1: First qubit index
+    ///     qubit2: Second qubit index
+    ///     theta: Rotation angle in radians
+    ///
+    /// Raises:
+    ///     InvalidQubitError: If qubit indices are out of range or equal
+    fn rzz(&mut self, qubit1: usize, qubit2: usize, theta: f64) -> PyResult<()> {
+        let mut builder = self.inner.lock();
+        builder
+            .apply_gate(Arc::new(RZZ::new(theta)), &[qubit1, qubit2])
             .map(|_| ())
             .map_err(|e| e.into_pyerr())
     }

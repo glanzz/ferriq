@@ -7,6 +7,11 @@ may change the public API.
 
 ## [Unreleased]
 
+### Added
+
+- `CircuitBuilder` in Python has the gate methods `sdg`, `tdg`, `sx`, `p`,
+  `ccx`, `cswap` and `rzz`.
+
 ### Changed
 
 - The `qiskit` extra now asks for `qiskit>=1.2,<3`, so a future Qiskit 3

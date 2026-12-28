@@ -1,5 +1,9 @@
 """Tests for Circuit and CircuitBuilder"""
 
+import cmath
+import math
+
+import numpy as np
 import pytest
 import ferriq
 
@@ -90,6 +94,113 @@ class TestCircuitBuilder:
         builder = ferriq.CircuitBuilder(2)
         with pytest.raises(ferriq.QuantumException):
             builder.cx(0, 0)
+
+    @pytest.mark.parametrize(
+        "name, args",
+        [
+            ("sdg", (0,)),
+            ("tdg", (0,)),
+            ("sx", (0,)),
+            ("p", (0, 0.3)),
+            ("ccx", (0, 1, 2)),
+            ("cswap", (0, 1, 2)),
+            ("rzz", (0, 1, 0.3)),
+        ],
+    )
+    def test_gate_count_increases(self, name, args):
+        """Test that each call adds one gate"""
+        builder = ferriq.CircuitBuilder(3)
+        getattr(builder, name)(*args)
+        assert builder.build().gate_count == 1
+        getattr(builder, name)(*args)
+        assert builder.build().gate_count == 2
+
+    @pytest.mark.parametrize(
+        "name, args",
+        [
+            ("sdg", (3,)),
+            ("tdg", (3,)),
+            ("sx", (3,)),
+            ("p", (3, 0.3)),
+            ("ccx", (3, 1, 2)),
+            ("ccx", (0, 3, 2)),
+            ("ccx", (0, 1, 3)),
+            ("cswap", (3, 1, 2)),
+            ("cswap", (0, 3, 2)),
+            ("cswap", (0, 1, 3)),
+            ("rzz", (3, 1, 0.3)),
+            ("rzz", (0, 3, 0.3)),
+        ],
+    )
+    def test_out_of_range_qubit(self, name, args):
+        """Test that every qubit argument is range checked"""
+        builder = ferriq.CircuitBuilder(3)
+        with pytest.raises(ferriq.InvalidQubitError):
+            getattr(builder, name)(*args)
+
+    @pytest.mark.parametrize(
+        "name, args, expected",
+        [
+            ("sdg", (), [1, -1j]),
+            ("tdg", (), [1, cmath.exp(-0.25j * math.pi)]),
+            ("p", (0.3,), [1, cmath.exp(0.3j)]),
+        ],
+    )
+    def test_phase_gates_on_plus_state(self, name, args, expected):
+        """Test the phase each gate gives to |1>"""
+        builder = ferriq.CircuitBuilder(1)
+        builder.h(0)
+        getattr(builder, name)(0, *args)
+        state = ferriq.Simulator().run(builder.build()).state_vector
+        np.testing.assert_allclose(state, np.array(expected) / math.sqrt(2), atol=1e-10)
+
+    def test_sx(self):
+        """Test sx on |0>, and that applying it twice gives X"""
+        builder = ferriq.CircuitBuilder(1)
+        builder.sx(0)
+        state = ferriq.Simulator().run(builder.build()).state_vector
+        np.testing.assert_allclose(state, [0.5 + 0.5j, 0.5 - 0.5j], atol=1e-10)
+
+        builder.sx(0)
+        state = ferriq.Simulator().run(builder.build()).state_vector
+        np.testing.assert_allclose(state, [0, 1], atol=1e-10)
+
+    def test_rzz(self):
+        """Test that rzz gives equal and unequal bits opposite phases"""
+        theta = 0.3
+        builder = ferriq.CircuitBuilder(2)
+        builder.h(0)
+        builder.h(1)
+        builder.rzz(0, 1, theta)
+        state = ferriq.Simulator().run(builder.build()).state_vector
+        equal, unequal = cmath.exp(-0.5j * theta), cmath.exp(0.5j * theta)
+        np.testing.assert_allclose(
+            state, np.array([equal, unequal, unequal, equal]) / 2, atol=1e-10
+        )
+
+    @pytest.mark.parametrize("bits", range(8))
+    def test_ccx_truth_table(self, bits):
+        """Test that ccx flips the target only when both controls are 1"""
+        builder = ferriq.CircuitBuilder(3)
+        for qubit in range(3):
+            if bits >> qubit & 1:
+                builder.x(qubit)
+        builder.ccx(0, 1, 2)
+        result = ferriq.Simulator().run(builder.build())
+        expected = bits ^ 0b100 if bits & 0b011 == 0b011 else bits
+        assert result.probabilities[expected] == pytest.approx(1)
+
+    @pytest.mark.parametrize("bits", range(8))
+    def test_cswap_truth_table(self, bits):
+        """Test that cswap swaps the targets only when the control is 1"""
+        builder = ferriq.CircuitBuilder(3)
+        for qubit in range(3):
+            if bits >> qubit & 1:
+                builder.x(qubit)
+        builder.cswap(0, 1, 2)
+        result = ferriq.Simulator().run(builder.build())
+        expected = {0b011: 0b101, 0b101: 0b011}.get(bits, bits)
+        assert result.probabilities[expected] == pytest.approx(1)
 
     def test_repr(self):
         """Test string representation"""
