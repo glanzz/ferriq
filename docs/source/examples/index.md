@@ -27,6 +27,19 @@ fn main() {
 }
 ```
 
+### Grover search on 3 qubits (Rust)
+
+```bash
+cargo run -p ferriq --example grover
+```
+
+Searches 8 basis states for the marked state |101⟩. The oracle flips the
+marked state's sign with X gates and a CCZ (built as H · CCX · H), and the
+diffusion step reflects every amplitude about the mean. After 2 iterations
+|101⟩ shows up in about 94.5% of shots. The example asserts that the exact
+probability from `probabilities()` matches the theoretical
+sin²((2k+1)·θ), θ = asin(1/√8), to 1e-10.
+
 ### Fluent API tour
 
 ```bash
