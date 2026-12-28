@@ -55,13 +55,20 @@ impl PySimulationResult {
 
     #[getter]
     fn probabilities<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyArray1<f64>>> {
-        let num_qubits = self.state.num_qubits();
-        let dim = 1 << num_qubits;
-        let mut probs = Vec::with_capacity(dim);
-
-        for i in 0..dim {
-            probs.push(self.state.get_probability(i).unwrap_or(0.0));
-        }
+        let probs: Vec<f64> = match &self.state {
+            AdaptiveState::Dense(state) => {
+                state.amplitudes().iter().map(|a| a.norm_sqr()).collect()
+            },
+            AdaptiveState::Sparse { state, .. } => {
+                // One pass over the stored amplitudes instead of a hash
+                // lookup for every basis state.
+                let mut probs = vec![0.0; state.dimension()];
+                for (&i, a) in state.amplitudes() {
+                    probs[i as usize] = a.norm_sqr();
+                }
+                probs
+            },
+        };
 
         Ok(PyArray1::from_vec(py, probs))
     }

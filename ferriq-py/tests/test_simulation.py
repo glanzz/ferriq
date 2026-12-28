@@ -116,3 +116,35 @@ def test_noiseless_shots_follow_probabilities():
         builder.build(), 20000
     )
     assert abs(counts.get("1", 0) / 20000 - 0.2) < 0.015
+
+
+def test_sparse_final_state_shots_hit_only_stored_outcomes():
+    # A 20-qubit GHZ state keeps two amplitudes, so the simulator ends with
+    # a sparse state and samples it without building a dense copy.
+    builder = ferriq.CircuitBuilder(20)
+    builder.h(0)
+    for q in range(19):
+        builder.cx(q, q + 1)
+    counts = ferriq.Simulator(ferriq.SimulatorConfig(seed=3)).run_with_shots(
+        builder.build(), 4000
+    )
+    assert set(counts) == {"0" * 20, "1" * 20}
+    assert sum(counts.values()) == 4000
+    assert abs(counts["0" * 20] / 4000 - 0.5) < 0.04
+
+
+def test_shots_follow_probabilities_of_uneven_state():
+    builder = ferriq.CircuitBuilder(12)
+    for q in range(3):
+        builder.ry(q, 0.4 + q)
+    builder.cx(0, 11)
+    circuit = builder.build()
+    probs = ferriq.Simulator().run(circuit).probabilities
+    shots = 40000
+    counts = ferriq.Simulator(ferriq.SimulatorConfig(seed=5)).run_with_shots(circuit, shots)
+    assert sum(counts.values()) == shots
+    for key, count in counts.items():
+        assert probs[int(key, 2)] > 0
+    for index in np.nonzero(probs > 0.01)[0]:
+        key = format(int(index), "012b")
+        assert abs(counts.get(key, 0) / shots - probs[index]) < 0.01
