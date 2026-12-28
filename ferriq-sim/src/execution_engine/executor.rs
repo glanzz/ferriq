@@ -1,6 +1,6 @@
 //! Production-grade execution engine
 
-use ferriq_core::{Circuit, Gate, GateOp, QubitId};
+use ferriq_core::{Circuit, Gate, GateOp, QubitId, StandardGate};
 use ferriq_state::AdaptiveState;
 use num_complex::Complex64;
 use std::sync::Arc;
@@ -318,41 +318,6 @@ impl ExecutionEngine {
         Ok(())
     }
 
-    /// Whether a gate's matrix is safe to cache by name alone.
-    ///
-    /// The `Gate` trait does not expose parameters, so parameterized gates
-    /// (rotations, phase gates, ...) cannot be distinguished by name: caching
-    /// them would return the matrix of a previous instance with a different
-    /// angle. Only cache gates whose matrix is fixed.
-    fn is_fixed_matrix_gate(gate_name: &str) -> bool {
-        matches!(
-            gate_name,
-            "H" | "Hadamard"
-                | "X"
-                | "PauliX"
-                | "Y"
-                | "PauliY"
-                | "Z"
-                | "PauliZ"
-                | "S"
-                | "S†"
-                | "T"
-                | "T†"
-                | "I"
-                | "Identity"
-                | "SX"
-                | "SX†"
-                | "CNOT"
-                | "CX"
-                | "CZ"
-                | "SWAP"
-                | "CCNOT"
-                | "Toffoli"
-                | "CSWAP"
-                | "Fredkin"
-        )
-    }
-
     /// Convert a flat gate matrix into the fixed-size representation used by
     /// the dense kernels
     fn build_cached_matrix(
@@ -426,10 +391,13 @@ impl ExecutionEngine {
 
         // Specialized kernels need no gate matrix at all — dispatch before
         // touching the matrix cache (string key + Arc + matrix build per gate).
+        // Dispatch on the gate's own type: a custom gate that is merely
+        // named "H" or "CNOT" must run with its own matrix.
+        let standard = gate.standard_gate();
         {
             let amplitudes = state.amplitudes_mut();
-            match (num_qubits, gate_name) {
-                (1, "X" | "PauliX") => {
+            match (num_qubits, standard) {
+                (1, Some(StandardGate::X)) => {
                     single_qubit::apply_pauli_x(
                         qubits[0].index(),
                         amplitudes,
@@ -438,7 +406,7 @@ impl ExecutionEngine {
                     )?;
                     return Ok(());
                 },
-                (1, "Z" | "PauliZ") => {
+                (1, Some(StandardGate::Z)) => {
                     single_qubit::apply_pauli_z(
                         qubits[0].index(),
                         amplitudes,
@@ -447,7 +415,7 @@ impl ExecutionEngine {
                     )?;
                     return Ok(());
                 },
-                (1, "H" | "Hadamard") => {
+                (1, Some(StandardGate::H)) => {
                     single_qubit::apply_hadamard(
                         qubits[0].index(),
                         amplitudes,
@@ -456,7 +424,7 @@ impl ExecutionEngine {
                     )?;
                     return Ok(());
                 },
-                (2, "CNOT" | "CX") => {
+                (2, Some(StandardGate::CX)) => {
                     two_qubit::apply_cnot(
                         qubits[0].index(),
                         qubits[1].index(),
@@ -466,7 +434,7 @@ impl ExecutionEngine {
                     )?;
                     return Ok(());
                 },
-                (2, "CZ") => {
+                (2, Some(StandardGate::CZ)) => {
                     two_qubit::apply_cz(
                         qubits[0].index(),
                         qubits[1].index(),
@@ -476,7 +444,7 @@ impl ExecutionEngine {
                     )?;
                     return Ok(());
                 },
-                (2, "SWAP") => {
+                (2, Some(StandardGate::Swap)) => {
                     two_qubit::apply_swap(
                         qubits[0].index(),
                         qubits[1].index(),
@@ -490,7 +458,10 @@ impl ExecutionEngine {
             }
         }
 
-        let cacheable = Self::is_fixed_matrix_gate(gate_name);
+        // Only standard fixed-matrix gates are cached: the `Gate` trait does
+        // not expose parameters, so a rotation's name says nothing about its
+        // angle, and a custom gate's name says nothing about its matrix.
+        let cacheable = standard.is_some();
 
         let matrix = if cacheable {
             let cache_key = GateCacheKey {
@@ -1258,6 +1229,56 @@ mod tests {
         let state = AdaptiveState::from_amplitudes(2, &amplitudes).unwrap();
         assert!(state.is_dense(), "Expected Dense state for density=1.0");
         state
+    }
+
+    /// A custom gate named like a standard one must run with its own
+    /// matrix on a dense state, and must not take the standard gate's
+    /// place in the matrix cache.
+    #[test]
+    fn test_custom_gate_named_like_standard_gate_uses_its_own_matrix() {
+        use ferriq_gates::custom::CustomGate;
+        let z = Complex64::new(0.0, 0.0);
+        let o = Complex64::new(1.0, 0.0);
+        let not_hadamard = Arc::new(CustomGate::new("H", 1, vec![z, o, o, z], 1e-10).unwrap());
+        let not_toffoli = Arc::new(
+            CustomGate::new(
+                "CCNOT",
+                3,
+                (0..64).map(|i| if i % 9 == 0 { o } else { z }).collect(),
+                1e-10,
+            )
+            .unwrap(),
+        );
+
+        // |00> + |01> + |10> + |11>, then the custom "H" (really X) on qubit 0,
+        // then a real Hadamard on qubit 0: X leaves this state unchanged,
+        // so the Hadamard maps it to |00> + |10> with amplitude 1/sqrt(2).
+        let mut circuit = Circuit::new(2);
+        circuit.add_gate(not_hadamard, &[QubitId::new(0)]).unwrap();
+        circuit
+            .add_gate(Arc::new(Hadamard), &[QubitId::new(0)])
+            .unwrap();
+        let mut state = make_dense_2q_state();
+        make_sequential_engine()
+            .execute(&circuit, &mut state)
+            .unwrap();
+        let amps = state.to_dense_vec();
+        let r = std::f64::consts::FRAC_1_SQRT_2;
+        assert!((amps[0].re - r).abs() < 1e-12 && amps[1].norm() < 1e-12);
+        assert!((amps[2].re - r).abs() < 1e-12 && amps[3].norm() < 1e-12);
+
+        // A custom identity named "CCNOT" leaves a dense state alone.
+        let mut circuit = Circuit::new(3);
+        circuit
+            .add_gate(not_toffoli, &[QubitId::new(0), QubitId::new(1), QubitId::new(2)])
+            .unwrap();
+        let start: Vec<Complex64> = (0..8).map(|i| Complex64::new(i as f64, 0.0)).collect();
+        let mut state = AdaptiveState::from_amplitudes(3, &start).unwrap();
+        assert!(state.is_dense());
+        make_sequential_engine()
+            .execute(&circuit, &mut state)
+            .unwrap();
+        assert_eq!(state.to_dense_vec(), start);
     }
 
     /// Cache hit in apply_gate_dense (lines 297-298):

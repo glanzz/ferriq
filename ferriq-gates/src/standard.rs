@@ -1,7 +1,7 @@
 //! Standard quantum gate implementations with pre-computed matrices
 
 use crate::matrices;
-use ferriq_core::gate::{DiagonalGate, Gate};
+use ferriq_core::gate::{DiagonalGate, Gate, StandardGate};
 use num_complex::Complex64;
 
 /// Helper macro to implement the matrix() method for gates
@@ -34,6 +34,10 @@ macro_rules! impl_matrix_method {
 pub struct Hadamard;
 
 impl Gate for Hadamard {
+    fn standard_gate(&self) -> Option<StandardGate> {
+        Some(StandardGate::H)
+    }
+
     fn name(&self) -> &str {
         "H"
     }
@@ -60,6 +64,10 @@ impl_matrix_method!(Hadamard, &matrices::HADAMARD, 2);
 pub struct PauliX;
 
 impl Gate for PauliX {
+    fn standard_gate(&self) -> Option<StandardGate> {
+        Some(StandardGate::X)
+    }
+
     fn name(&self) -> &str {
         "X"
     }
@@ -86,6 +94,10 @@ impl_matrix_method!(PauliX, &matrices::PAULI_X, 2);
 pub struct PauliY;
 
 impl Gate for PauliY {
+    fn standard_gate(&self) -> Option<StandardGate> {
+        Some(StandardGate::Y)
+    }
+
     fn name(&self) -> &str {
         "Y"
     }
@@ -112,6 +124,10 @@ impl_matrix_method!(PauliY, &matrices::PAULI_Y, 2);
 pub struct PauliZ;
 
 impl Gate for PauliZ {
+    fn standard_gate(&self) -> Option<StandardGate> {
+        Some(StandardGate::Z)
+    }
+
     fn name(&self) -> &str {
         "Z"
     }
@@ -150,6 +166,10 @@ impl_matrix_method!(PauliZ, &matrices::PAULI_Z, 2);
 pub struct SGate;
 
 impl Gate for SGate {
+    fn standard_gate(&self) -> Option<StandardGate> {
+        Some(StandardGate::S)
+    }
+
     fn name(&self) -> &str {
         "S"
     }
@@ -184,6 +204,10 @@ impl_matrix_method!(SGate, &matrices::S_GATE, 2);
 pub struct SGateDagger;
 
 impl Gate for SGateDagger {
+    fn standard_gate(&self) -> Option<StandardGate> {
+        Some(StandardGate::Sdg)
+    }
+
     fn name(&self) -> &str {
         "S†"
     }
@@ -218,6 +242,10 @@ impl_matrix_method!(SGateDagger, &matrices::S_GATE_DAGGER, 2);
 pub struct TGate;
 
 impl Gate for TGate {
+    fn standard_gate(&self) -> Option<StandardGate> {
+        Some(StandardGate::T)
+    }
+
     fn name(&self) -> &str {
         "T"
     }
@@ -253,6 +281,10 @@ impl_matrix_method!(TGate, &matrices::T_GATE, 2);
 pub struct TGateDagger;
 
 impl Gate for TGateDagger {
+    fn standard_gate(&self) -> Option<StandardGate> {
+        Some(StandardGate::Tdg)
+    }
+
     fn name(&self) -> &str {
         "T†"
     }
@@ -288,6 +320,10 @@ impl_matrix_method!(TGateDagger, &matrices::T_GATE_DAGGER, 2);
 pub struct Identity;
 
 impl Gate for Identity {
+    fn standard_gate(&self) -> Option<StandardGate> {
+        Some(StandardGate::Identity)
+    }
+
     fn name(&self) -> &str {
         "I"
     }
@@ -318,6 +354,10 @@ impl_matrix_method!(Identity, &matrices::IDENTITY, 2);
 pub struct SXGate;
 
 impl Gate for SXGate {
+    fn standard_gate(&self) -> Option<StandardGate> {
+        Some(StandardGate::SX)
+    }
+
     fn name(&self) -> &str {
         "SX"
     }
@@ -340,6 +380,10 @@ impl_matrix_method!(SXGate, &matrices::SX_GATE, 2);
 pub struct SXGateDagger;
 
 impl Gate for SXGateDagger {
+    fn standard_gate(&self) -> Option<StandardGate> {
+        Some(StandardGate::SXdg)
+    }
+
     fn name(&self) -> &str {
         "SX†"
     }
@@ -366,6 +410,10 @@ impl_matrix_method!(SXGateDagger, &matrices::SX_GATE_DAGGER, 2);
 pub struct CNot;
 
 impl Gate for CNot {
+    fn standard_gate(&self) -> Option<StandardGate> {
+        Some(StandardGate::CX)
+    }
+
     fn name(&self) -> &str {
         "CNOT"
     }
@@ -388,6 +436,10 @@ impl_matrix_method!(CNot, &matrices::CNOT, 4);
 pub struct CZ;
 
 impl Gate for CZ {
+    fn standard_gate(&self) -> Option<StandardGate> {
+        Some(StandardGate::CZ)
+    }
+
     fn name(&self) -> &str {
         "CZ"
     }
@@ -418,6 +470,10 @@ impl_matrix_method!(CZ, &matrices::CZ, 4);
 pub struct Swap;
 
 impl Gate for Swap {
+    fn standard_gate(&self) -> Option<StandardGate> {
+        Some(StandardGate::Swap)
+    }
+
     fn name(&self) -> &str {
         "SWAP"
     }
@@ -540,6 +596,10 @@ impl_matrix_method!(ECR, &matrices::ECR, 4);
 pub struct Toffoli;
 
 impl Gate for Toffoli {
+    fn standard_gate(&self) -> Option<StandardGate> {
+        Some(StandardGate::CCX)
+    }
+
     fn name(&self) -> &str {
         "CCNOT"
     }
@@ -578,6 +638,10 @@ impl Toffoli {
 pub struct Fredkin;
 
 impl Gate for Fredkin {
+    fn standard_gate(&self) -> Option<StandardGate> {
+        Some(StandardGate::CSwap)
+    }
+
     fn name(&self) -> &str {
         "CSWAP"
     }
@@ -1368,6 +1432,36 @@ impl Gate for CRZ {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn standard_gate_kind_matches_each_fixed_gate() {
+        let gates: Vec<(Box<dyn Gate>, StandardGate)> = vec![
+            (Box::new(Identity), StandardGate::Identity),
+            (Box::new(Hadamard), StandardGate::H),
+            (Box::new(PauliX), StandardGate::X),
+            (Box::new(PauliY), StandardGate::Y),
+            (Box::new(PauliZ), StandardGate::Z),
+            (Box::new(SGate), StandardGate::S),
+            (Box::new(SGateDagger), StandardGate::Sdg),
+            (Box::new(TGate), StandardGate::T),
+            (Box::new(TGateDagger), StandardGate::Tdg),
+            (Box::new(SXGate), StandardGate::SX),
+            (Box::new(SXGateDagger), StandardGate::SXdg),
+            (Box::new(CNot), StandardGate::CX),
+            (Box::new(CZ), StandardGate::CZ),
+            (Box::new(Swap), StandardGate::Swap),
+            (Box::new(Toffoli), StandardGate::CCX),
+            (Box::new(Fredkin), StandardGate::CSwap),
+        ];
+        for (gate, kind) in gates {
+            assert_eq!(gate.standard_gate(), Some(kind), "{}", gate.name());
+            assert_eq!(gate.num_qubits(), kind.num_qubits(), "{}", gate.name());
+        }
+        // Parameterized gates have no fixed kind.
+        assert_eq!(RotationZ::new(0.1).standard_gate(), None);
+        assert_eq!(CPhase::new(0.1).standard_gate(), None);
+    }
+
     use super::*;
 
     #[test]

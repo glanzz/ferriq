@@ -22,7 +22,7 @@
 //! system. Row `i`'s Pauli on qubit `q` is `X^{x[i][q]} Z^{z[i][q]}` (up to
 //! the sign carried by `r[i]`).
 
-use ferriq_core::Circuit;
+use ferriq_core::{Circuit, Gate, StandardGate};
 use rand::Rng;
 
 /// A stabilizer tableau tracking an `n`-qubit stabilizer state exactly.
@@ -266,11 +266,17 @@ impl StabilizerTableau {
     }
 }
 
-/// Gate names this backend can execute exactly. Anything outside this set
-/// (rotations, T, Toffoli, ...) is not a Clifford gate in general and must
-/// fall back to statevector simulation.
-pub(crate) fn is_clifford_gate_name(name: &str) -> bool {
-    matches!(name, "H" | "X" | "Y" | "Z" | "S" | "S†" | "CNOT" | "CX" | "CZ" | "SWAP")
+/// The Clifford gate this backend executes for `gate`, if any.
+///
+/// Anything outside this set (rotations, T, Toffoli, custom gates, ...) is
+/// not a Clifford gate in general and must fall back to statevector
+/// simulation. The check uses the gate's own type
+/// ([`Gate::standard_gate`]), so a custom gate that is merely named "H" is
+/// not mistaken for a Hadamard.
+pub(crate) fn clifford_gate(gate: &dyn Gate) -> Option<StandardGate> {
+    use StandardGate::*;
+    gate.standard_gate()
+        .filter(|g| matches!(g, H | X | Y | Z | S | Sdg | CX | CZ | Swap))
 }
 
 /// Whether every operation in `circuit` is a Clifford gate on 1 or 2
@@ -280,7 +286,7 @@ pub(crate) fn is_clifford_gate_name(name: &str) -> bool {
 pub fn is_clifford_circuit(circuit: &Circuit) -> bool {
     circuit
         .operations()
-        .all(|op| is_clifford_gate_name(op.gate().name()))
+        .all(|op| clifford_gate(op.gate().as_ref()).is_some())
 }
 
 /// Errors from [`run_clifford_circuit`].
@@ -314,17 +320,18 @@ pub fn apply_circuit(
 ) -> Result<(), StabilizerError> {
     for op in circuit.operations() {
         let qubits = op.qubits();
-        match (op.gate().name(), qubits.len()) {
-            ("H", 1) => tableau.apply_h(qubits[0].index()),
-            ("X", 1) => tableau.apply_x(qubits[0].index()),
-            ("Y", 1) => tableau.apply_y(qubits[0].index()),
-            ("Z", 1) => tableau.apply_z(qubits[0].index()),
-            ("S", 1) => tableau.apply_s(qubits[0].index()),
-            ("S†", 1) => tableau.apply_sdg(qubits[0].index()),
-            ("CNOT" | "CX", 2) => tableau.apply_cnot(qubits[0].index(), qubits[1].index()),
-            ("CZ", 2) => tableau.apply_cz(qubits[0].index(), qubits[1].index()),
-            ("SWAP", 2) => tableau.apply_swap(qubits[0].index(), qubits[1].index()),
-            (name, _) => return Err(StabilizerError::NotClifford(name.to_string())),
+        use StandardGate::*;
+        match (clifford_gate(op.gate().as_ref()), qubits.len()) {
+            (Some(H), 1) => tableau.apply_h(qubits[0].index()),
+            (Some(X), 1) => tableau.apply_x(qubits[0].index()),
+            (Some(Y), 1) => tableau.apply_y(qubits[0].index()),
+            (Some(Z), 1) => tableau.apply_z(qubits[0].index()),
+            (Some(S), 1) => tableau.apply_s(qubits[0].index()),
+            (Some(Sdg), 1) => tableau.apply_sdg(qubits[0].index()),
+            (Some(CX), 2) => tableau.apply_cnot(qubits[0].index(), qubits[1].index()),
+            (Some(CZ), 2) => tableau.apply_cz(qubits[0].index(), qubits[1].index()),
+            (Some(Swap), 2) => tableau.apply_swap(qubits[0].index(), qubits[1].index()),
+            _ => return Err(StabilizerError::NotClifford(op.gate().name().to_string())),
         }
     }
     Ok(())
@@ -368,6 +375,24 @@ pub fn sample_bitstrings(
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn custom_gate_named_h_is_not_clifford() {
+        use ferriq_gates::custom::CustomGate;
+        let z = num_complex::Complex64::new(0.0, 0.0);
+        let o = num_complex::Complex64::new(1.0, 0.0);
+        let gate = std::sync::Arc::new(CustomGate::new("H", 1, vec![z, o, o, z], 1e-10).unwrap());
+        let mut circuit = Circuit::new(1);
+        circuit
+            .add_gate(gate, &[ferriq_core::QubitId::new(0)])
+            .unwrap();
+        assert!(!is_clifford_circuit(&circuit));
+        assert_eq!(
+            run_clifford_circuit(&circuit).unwrap_err(),
+            StabilizerError::NotClifford("H".to_string())
+        );
+    }
+
     use super::*;
     use ferriq_core::QubitId;
     use ferriq_gates::standard::{
