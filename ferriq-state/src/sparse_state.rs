@@ -59,14 +59,12 @@ pub struct SparseState {
     /// Number of qubits
     num_qubits: usize,
 
-    /// Maximum basis state index (2^num_qubits - 1)
-    max_basis_idx: u64,
-
     /// Map from basis state index to amplitude
+    ///
+    /// The density (stored entries / 2^num_qubits) is computed from this
+    /// map's length on demand rather than stored next to it, so it can't go
+    /// stale when the map is changed through [`Self::amplitudes_mut`].
     amplitudes: AHashMap,
-
-    /// Density: fraction of non-zero amplitudes (non-zero entries / 2^num_qubits)
-    density: f32,
 
     /// Threshold for Sparse→Dense conversion (default 0.1 = 10%)
     density_threshold: f32,
@@ -99,7 +97,6 @@ impl SparseState {
             });
         }
 
-        let max_basis_idx = ((1u64) << num_qubits) - 1;
         let mut amplitudes = AHashMap::default();
 
         // Initialize to |0...0⟩
@@ -107,9 +104,7 @@ impl SparseState {
 
         Ok(Self {
             num_qubits,
-            max_basis_idx,
             amplitudes,
-            density: 1.0 / (1 << num_qubits) as f32,
             density_threshold: DEFAULT_DENSITY_THRESHOLD,
         })
     }
@@ -186,9 +181,7 @@ impl SparseState {
 
         Ok(Self {
             num_qubits,
-            max_basis_idx,
             amplitudes,
-            density: 1.0 / (1 << num_qubits) as f32,
             density_threshold: DEFAULT_DENSITY_THRESHOLD,
         })
     }
@@ -210,7 +203,7 @@ impl SparseState {
     /// Get the current density (fraction of non-zero amplitudes)
     #[inline]
     pub fn density(&self) -> f32 {
-        self.density
+        self.amplitudes.len() as f32 / (1u64 << self.num_qubits) as f32
     }
 
     /// Check if conversion to dense representation is recommended
@@ -218,7 +211,7 @@ impl SparseState {
     /// Returns true if density exceeds the threshold
     #[inline]
     pub fn should_convert_to_dense(&self) -> bool {
-        self.density > self.density_threshold
+        self.density() > self.density_threshold
     }
 
     /// Get the number of qubits
@@ -228,6 +221,12 @@ impl SparseState {
     }
 
     /// Get the total dimension (2^num_qubits)
+    /// Largest valid basis index, 2^num_qubits - 1
+    #[inline]
+    fn max_basis_idx(&self) -> u64 {
+        (1u64 << self.num_qubits) - 1
+    }
+
     #[inline]
     pub fn dimension(&self) -> usize {
         1 << self.num_qubits
@@ -289,12 +288,11 @@ impl SparseState {
 
     /// Update the density metric
     ///
-    /// Should be called after bulk amplitude modifications
-    pub fn update_density(&mut self) {
-        let non_zero_count = self.amplitudes.len() as f32;
-        let total_dimension = (1 << self.num_qubits) as f32;
-        self.density = non_zero_count / total_dimension;
-    }
+    /// Kept for compatibility and does nothing: [`Self::density`] is now
+    /// computed from the amplitude map each time, so it is always current,
+    /// including after changes made through [`Self::amplitudes_mut`].
+    #[inline]
+    pub fn update_density(&mut self) {}
 
     /// Compute the norm of the state (should be 1.0 for normalized states)
     ///
@@ -596,7 +594,7 @@ impl SparseState {
     /// # Returns
     /// The expectation value ⟨ψ|P_i|ψ⟩
     pub fn expectation_basis(&self, basis_state: u64) -> Result<f64> {
-        if basis_state > self.max_basis_idx {
+        if basis_state > self.max_basis_idx() {
             return Err(StateError::InvalidQubitIndex {
                 index: basis_state as usize,
                 num_qubits: self.num_qubits,
@@ -713,7 +711,7 @@ impl fmt::Debug for SparseState {
         f.debug_struct("SparseState")
             .field("num_qubits", &self.num_qubits)
             .field("num_amplitudes", &self.amplitudes.len())
-            .field("density", &self.density)
+            .field("density", &self.density())
             .field("dimension", &self.dimension())
             .finish()
     }
@@ -726,13 +724,25 @@ impl fmt::Display for SparseState {
             "SparseState({} qubits, {} non-zero amplitudes, {:.2}% density)",
             self.num_qubits,
             self.num_amplitudes(),
-            self.density * 100.0
+            self.density() * 100.0
         )
     }
 }
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn density_follows_direct_changes_to_the_amplitude_map() {
+        let mut state = SparseState::new(3).unwrap();
+        assert_eq!(state.density(), 1.0 / 8.0);
+        state.amplitudes_mut().insert(5, Complex64::new(0.5, 0.0));
+        // No update_density() call: the density is derived from the map.
+        assert_eq!(state.density(), 2.0 / 8.0);
+        state.amplitudes_mut().clear();
+        assert_eq!(state.density(), 0.0);
+    }
+
     use super::*;
 
     #[test]

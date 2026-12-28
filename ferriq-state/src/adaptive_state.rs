@@ -211,9 +211,13 @@ impl AdaptiveState {
     pub fn reset(&mut self) {
         match self {
             Self::Sparse { state, threshold } => {
-                let num_qubits = state.num_qubits();
-                let thresh = *threshold;
-                *state = SparseState::new(num_qubits).expect("Failed to reset sparse state");
+                // Keep the conversion threshold: the fresh SparseState would
+                // otherwise fall back to the default while `threshold` still
+                // reported the custom value.
+                let thresh = state.density_threshold();
+                *state =
+                    SparseState::new(state.num_qubits()).expect("Failed to reset sparse state");
+                state.set_density_threshold(thresh);
                 *threshold = thresh;
             },
             Self::Dense(state) => state.reset(),
@@ -515,6 +519,20 @@ impl fmt::Display for AdaptiveState {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn reset_keeps_a_custom_conversion_threshold() {
+        let mut state = AdaptiveState::with_threshold(4, 0.5).unwrap();
+        state.reset();
+        assert_eq!(state.threshold(), 0.5);
+        match &state {
+            AdaptiveState::Sparse { state: sparse, .. } => {
+                assert_eq!(sparse.density_threshold(), 0.5);
+            },
+            AdaptiveState::Dense(_) => panic!("reset must keep the sparse form"),
+        }
+    }
+
     use super::*;
     use approx::assert_relative_eq;
 
