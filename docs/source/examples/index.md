@@ -27,6 +27,19 @@ fn main() {
 }
 ```
 
+### Quantum teleportation (Rust)
+
+```bash
+cargo run -p ferriq --example teleportation
+```
+
+Moves the state RY(0.7)|0⟩ from qubit 0 to qubit 2 using a Bell pair. Ferriq
+has no mid-circuit measurement yet, so the classically controlled X and Z
+corrections become `cnot(1, 2)` and `cz(0, 2)` (the deferred measurement
+principle). The example asserts that P(q2 = 1) from `probabilities()` matches
+the theoretical sin²(0.35) to 1e-10, then undoes the preparation on qubit 2 to
+check that the amplitude's sign arrived too.
+
 ### Fluent API tour
 
 ```bash
