@@ -310,6 +310,7 @@ fn native_gate(name: &str, p: &[f64]) -> Option<Arc<dyn Gate>> {
         "swap" => Arc::new(Swap),
         "ch" => Arc::new(CH),
         "ccx" => Arc::new(Toffoli),
+        "ccz" => Arc::new(CCZ),
         "cswap" => Arc::new(Fredkin),
         "crx" => Arc::new(CRX::new(p[0])),
         "cry" => Arc::new(CRY::new(p[0])),

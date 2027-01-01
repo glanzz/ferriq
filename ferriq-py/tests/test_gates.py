@@ -9,7 +9,7 @@ from ferriq import (
     CXGate, CZGate, # CYGate, CHGate,
     SwapGate, iSwapGate, ECRGate,
     RXXGate, RYYGate, RZZGate, CPhaseGate,
-    ToffoliGate, FredkinGate,
+    ToffoliGate, CCZGate, FredkinGate,
     CustomGate,
 )
 
@@ -62,7 +62,7 @@ def test_parameterized_two_qubit_gates():
 
 def test_three_qubit_gates():
     gates = [
-        ToffoliGate(), FredkinGate()
+        ToffoliGate(), CCZGate(), FredkinGate()
     ]
     for gate in gates:
         assert gate.num_qubits() == 3

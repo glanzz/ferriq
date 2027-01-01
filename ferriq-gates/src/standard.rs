@@ -571,6 +571,42 @@ impl Toffoli {
     }
 }
 
+/// CCZ gate (Controlled-Controlled-Z)
+///
+/// Flips the sign of the state where all three qubits are |1⟩ and leaves
+/// every other state unchanged. The gate is symmetric: any of the three
+/// qubits can be called the target.
+#[derive(Debug, Clone, Copy)]
+pub struct CCZ;
+
+impl Gate for CCZ {
+    fn name(&self) -> &str {
+        "CCZ"
+    }
+
+    fn num_qubits(&self) -> usize {
+        3
+    }
+
+    fn is_hermitian(&self) -> bool {
+        true
+    }
+
+    fn is_diagonal(&self) -> bool {
+        true
+    }
+
+    fn description(&self) -> String {
+        "Controlled-Controlled-Z (CCZ)".to_string()
+    }
+
+    fn matrix(&self) -> Option<Vec<Complex64>> {
+        Some(Self::matrix_vec())
+    }
+}
+
+impl_matrix_method!(CCZ, &matrices::CCZ, 8);
+
 /// Fredkin gate (CSWAP - Controlled-SWAP)
 ///
 /// Swaps target qubits only when control qubit is |1⟩
@@ -1616,6 +1652,16 @@ mod tests {
         assert_eq!(t.matrix().unwrap().len(), 64); // 8x8 flattened
         assert!(t.description().contains("Toffoli"));
 
+        // CCZ
+        let ccz = CCZ;
+        assert_eq!(ccz.name(), "CCZ");
+        assert_eq!(ccz.num_qubits(), 3);
+        assert!(ccz.is_diagonal());
+        assert!(ccz.is_hermitian());
+        assert!(ccz.matrix().is_some());
+        assert_eq!(ccz.matrix().unwrap().len(), 64);
+        assert!(ccz.description().contains("CCZ"));
+
         // Fredkin
         let f = Fredkin;
         assert_eq!(f.name(), "CSWAP");
@@ -1623,6 +1669,20 @@ mod tests {
         assert!(f.matrix().is_some());
         assert_eq!(f.matrix().unwrap().len(), 64);
         assert!(f.description().contains("Fredkin"));
+    }
+
+    #[test]
+    fn test_ccz_flips_only_the_sign_of_111() {
+        for (row, entries) in CCZ::matrix().iter().enumerate() {
+            for (col, &entry) in entries.iter().enumerate() {
+                let expected = match (row, col) {
+                    (7, 7) => -1.0,
+                    _ if row == col => 1.0,
+                    _ => 0.0,
+                };
+                assert_eq!(entry, Complex64::new(expected, 0.0), "entry [{row}][{col}]");
+            }
+        }
     }
 
     #[test]

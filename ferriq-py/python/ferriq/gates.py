@@ -28,6 +28,7 @@ Parameterized Two-Qubit Gates
     
 Three-Qubit Gates
     Toffoli (CCNOT)
+    CCZ (controlled-controlled-Z)
     Fredkin (CSWAP)
     
 Custom Gates
@@ -80,6 +81,7 @@ RYYGate = _rust_gates.RYYGate
 RZZGate = _rust_gates.RZZGate
 CPhaseGate = _rust_gates.CPhaseGate
 ToffoliGate = _rust_gates.ToffoliGate
+CCZGate = _rust_gates.CCZGate
 FredkinGate = _rust_gates.FredkinGate
 CustomGate = _rust_gates.CustomGate
 
@@ -184,6 +186,10 @@ def toffoli(control1, control2, target):
     """Apply Toffoli (CCNOT) gate."""
     return ToffoliGate()
 
+def ccz(control1, control2, target):
+    """Apply CCZ (controlled-controlled-Z) gate."""
+    return CCZGate()
+
 def fredkin(control, target1, target2):
     """Apply Fredkin (CSWAP) gate."""
     return FredkinGate()
@@ -201,7 +207,7 @@ __all__ = [
     "CXGate", "CZGate",
     "SwapGate", "iSwapGate", "ECRGate",
     "RXXGate", "RYYGate", "RZZGate", "CPhaseGate",
-    "ToffoliGate", "FredkinGate",
+    "ToffoliGate", "CCZGate", "FredkinGate",
     "CustomGate",
     
     # Factory functions
@@ -210,5 +216,5 @@ __all__ = [
     "cx", "cz",
     "swap", "iswap", "ecr",
     "rxx", "ryy", "rzz", "cphase",
-    "toffoli", "fredkin", "custom",
+    "toffoli", "ccz", "fredkin", "custom",
 ]

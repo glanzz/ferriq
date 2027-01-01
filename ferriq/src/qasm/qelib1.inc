@@ -87,6 +87,14 @@ gate ccx a,b,c
   cx a,b; t a; tdg b;
   cx a,b;
 }
+// ccz (controlled-controlled-Z). Added by Ferriq; not in Qiskit's original
+// file. H on the target turns the X of a ccx into a Z.
+gate ccz a,b,c
+{
+  h c;
+  ccx a,b,c;
+  h c;
+}
 // cswap (Fredkin)
 gate cswap a,b,c
 {

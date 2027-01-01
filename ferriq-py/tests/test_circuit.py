@@ -1,5 +1,6 @@
 """Tests for Circuit and CircuitBuilder"""
 
+import numpy as np
 import pytest
 import ferriq
 
@@ -67,6 +68,50 @@ class TestCircuitBuilder:
         circuit = builder.build()
 
         assert circuit.gate_count == 3
+
+    def test_ccz_flips_only_the_sign_of_111(self):
+        """Test that CCZ changes the sign of amplitude 7 and nothing else"""
+        def uniform_state(apply_ccz):
+            builder = ferriq.CircuitBuilder(3)
+            for qubit in range(3):
+                builder.h(qubit)
+            if apply_ccz:
+                builder.ccz(0, 1, 2)
+            result = ferriq.Simulator().run(builder.build())
+            return np.array(result.state_vector)
+
+        expected = uniform_state(apply_ccz=False)
+        expected[7] *= -1
+        np.testing.assert_allclose(uniform_state(apply_ccz=True), expected, atol=1e-10)
+
+    def test_ccz_matches_h_ccx_h(self):
+        """Test that CCZ equals H, CCX, H on the target"""
+        angles = [0.3, 1.1, 0.7]  # different on each qubit, so no symmetry hides a bug
+
+        builder = ferriq.CircuitBuilder(3)
+        for qubit, angle in enumerate(angles):
+            builder.ry(qubit, angle)
+        builder.ccz(0, 1, 2)
+
+        preparation = "".join(f"ry({a}) q[{q}];" for q, a in enumerate(angles))
+        h_ccx_h = ferriq.Circuit.from_qasm(
+            'OPENQASM 2.0; include "qelib1.inc"; qreg q[3];'
+            + preparation
+            + "h q[2]; ccx q[0], q[1], q[2]; h q[2];"
+        )
+
+        simulator = ferriq.Simulator()
+        np.testing.assert_allclose(
+            np.array(simulator.run(builder.build()).state_vector),
+            np.array(simulator.run(h_ccx_h).state_vector),
+            atol=1e-10,
+        )
+
+    def test_ccz_invalid_qubit(self):
+        """Test that CCZ rejects a qubit that is out of range"""
+        builder = ferriq.CircuitBuilder(3)
+        with pytest.raises(ferriq.InvalidQubitError):
+            builder.ccz(0, 1, 3)
 
     def test_rotation_gates(self):
         """Test rotation gates"""

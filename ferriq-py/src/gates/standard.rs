@@ -75,6 +75,7 @@ define_gate!(PyECR, ECR, "ECRGate");
 
 // Three-qubit gates
 define_gate!(PyToffoli, Toffoli, "ToffoliGate");
+define_gate!(PyCCZ, CCZ, "CCZGate");
 define_gate!(PyFredkin, Fredkin, "FredkinGate");
 
 pub fn register(_py: Python, m: &Bound<'_, PyModule>) -> PyResult<()> {
@@ -98,6 +99,7 @@ pub fn register(_py: Python, m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyECR>()?;
 
     m.add_class::<PyToffoli>()?;
+    m.add_class::<PyCCZ>()?;
     m.add_class::<PyFredkin>()?;
 
     Ok(())

@@ -42,8 +42,8 @@ gate set:
   factories `cx(c, t)`, `swap(a, b)`, ...
 - Parameterized two-qubit: `RXXGate`, `RYYGate`, `RZZGate`,
   `CPhaseGate`; factories `rxx(a, b, theta)`, `cphase(c, t, theta)`, ...
-- Three-qubit: `ToffoliGate`, `FredkinGate`; factories
-  `toffoli(c1, c2, t)`, `fredkin(c, t1, t2)`
+- Three-qubit: `ToffoliGate`, `CCZGate`, `FredkinGate`; factories
+  `toffoli(c1, c2, t)`, `ccz(c1, c2, t)`, `fredkin(c, t1, t2)`
 - Custom: `CustomGate` / `custom(qubits, matrix, name=None)`, for any
   unitary from a NumPy matrix
 

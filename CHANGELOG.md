@@ -7,6 +7,12 @@ may change the public API.
 
 ## [Unreleased]
 
+### Added
+
+- The CCZ (controlled-controlled-Z) gate: `CCZ` in Rust, `CCZGate` and
+  `CircuitBuilder.ccz` in Python, and `ccz` in OpenQASM programs that include
+  `qelib1.inc`.
+
 ### Changed
 
 - The `qiskit` extra now asks for `qiskit>=1.2,<3`, so a future Qiskit 3

@@ -350,6 +350,27 @@ impl PyCircuitBuilder {
             .map_err(|e| e.into_pyerr())
     }
 
+    /// Apply CCZ (Controlled-Controlled-Z) gate
+    ///
+    /// Flips the sign of the state where all three qubits are 1 and leaves
+    /// every other state unchanged. The order of the qubits doesn't matter:
+    /// any of them can be called the target.
+    ///
+    /// Args:
+    ///     control1: First control qubit index
+    ///     control2: Second control qubit index
+    ///     target: Target qubit index
+    ///
+    /// Raises:
+    ///     InvalidQubitError: If qubit indices are out of range or equal
+    fn ccz(&mut self, control1: usize, control2: usize, target: usize) -> PyResult<()> {
+        let mut builder = self.inner.lock();
+        builder
+            .apply_gate(Arc::new(CCZ), &[control1, control2, target])
+            .map(|_| ())
+            .map_err(|e| e.into_pyerr())
+    }
+
     /// Build the final circuit
     ///
     /// Returns:

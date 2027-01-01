@@ -98,7 +98,7 @@ from .gates import (
     RXXGate, RYYGate, RZZGate, CPhaseGate,
     
     # Three-qubit gates
-    ToffoliGate, FredkinGate,
+    ToffoliGate, CCZGate, FredkinGate,
     
     # Custom gates
     CustomGate,
@@ -109,7 +109,7 @@ from .gates import (
     cx, cz, # cy, ch, 
     swap, iswap, ecr,
     rxx, ryy, rzz, cphase,
-    toffoli, fredkin, custom,
+    toffoli, ccz, fredkin, custom,
 )
 
 from .noise import (
@@ -155,7 +155,7 @@ __all__ = [
     "CXGate", "CZGate", # "CYGate", "CHGate",
     "SwapGate", "iSwapGate", "ECRGate",
     "RXXGate", "RYYGate", "RZZGate", "CPhaseGate",
-    "ToffoliGate", "FredkinGate",
+    "ToffoliGate", "CCZGate", "FredkinGate",
     "CustomGate",
     
     # Factory functions
@@ -164,7 +164,7 @@ __all__ = [
     "cx", "cz", # "cy", "ch", 
     "swap", "iswap", "ecr",
     "rxx", "ryy", "rzz", "cphase",
-    "toffoli", "fredkin", "custom",
+    "toffoli", "ccz", "fredkin", "custom",
 
     # Noise
     "DepolarizingChannel",

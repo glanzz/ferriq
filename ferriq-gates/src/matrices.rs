@@ -236,6 +236,19 @@ pub const TOFFOLI: [[Complex64; 8]; 8] = [
     [ZERO, ZERO, ZERO, ZERO, ZERO, ZERO, ONE, ZERO],
 ];
 
+/// CCZ gate matrix (controlled-controlled-Z)
+/// Flips the sign of |111⟩ and leaves every other state unchanged
+pub const CCZ: [[Complex64; 8]; 8] = [
+    [ONE, ZERO, ZERO, ZERO, ZERO, ZERO, ZERO, ZERO],
+    [ZERO, ONE, ZERO, ZERO, ZERO, ZERO, ZERO, ZERO],
+    [ZERO, ZERO, ONE, ZERO, ZERO, ZERO, ZERO, ZERO],
+    [ZERO, ZERO, ZERO, ONE, ZERO, ZERO, ZERO, ZERO],
+    [ZERO, ZERO, ZERO, ZERO, ONE, ZERO, ZERO, ZERO],
+    [ZERO, ZERO, ZERO, ZERO, ZERO, ONE, ZERO, ZERO],
+    [ZERO, ZERO, ZERO, ZERO, ZERO, ZERO, ONE, ZERO],
+    [ZERO, ZERO, ZERO, ZERO, ZERO, ZERO, ZERO, NEG_ONE],
+];
+
 /// Fredkin gate matrix (CSWAP - controlled SWAP)
 /// Swaps targets when control qubit is |1⟩
 pub const FREDKIN: [[Complex64; 8]; 8] = [
